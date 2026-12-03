@@ -1,0 +1,39 @@
+---
+import Base from '@/layouts/Base.astro'
+import ReviewForm from '@/components/rivil/ReviewForm'
+import { lang, lp, modules, t } from '@/lib/rivil'
+
+import '@/styles/rivil-blocks.css'
+
+/** Recenziile publicate (ERP, Recenzii, Perete) și formularul de recenzie. `?pagina=` dă paginile următoare. */
+const page = Math.max(0, Number(Astro.url.searchParams.get('pagina')) - 1 || 0)
+const [wall, survey] = await Promise.all([modules.reviews.wall({ lang: lang(), page }).catch(() => null), modules.reviews.survey(lang()).catch(() => null)])
+const stars = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n))
+const date = (iso: string) => new Date(iso).toLocaleDateString(lang(), { day: 'numeric', month: 'long', year: 'numeric' })
+---
+<Base title={t('Recenzii', 'Reviews')}>
+  <section class="wrap rv">
+    <h1>{t('Recenzii', 'Reviews')}</h1>
+    {wall && wall.count > 0 && wall.average !== null && (
+      <p class="lead"><span class="rv-stars">{stars(wall.average)}</span> {wall.average.toFixed(1)} / 5 · {t(`${wall.count} recenzii`, `${wall.count} reviews`)}</p>
+    )}
+    {wall && wall.reviews.length > 0 && (
+      <div class="rv-reviews">
+        {wall.reviews.map((r) => (
+          <article class="rv-review">
+            <span class="rv-stars" aria-label={`${r.score} / 5`}>{stars(r.score)}</span>
+            <blockquote>{r.comment}</blockquote>
+            <small class="rv-muted">{[r.author, r.service, date(r.iso)].filter(Boolean).join(' · ')}</small>
+            {r.reply && <p class="rv-reply">{r.reply.text}</p>}
+          </article>
+        ))}
+      </div>
+    )}
+    {wall?.hasMore && <p><a class="btn" href={lp(`/recenzii?pagina=${page + 2}`)}>{t('Mai multe recenzii', 'More reviews')}</a></p>}
+    {survey && (
+      <div style="margin-top:32px">
+        <ReviewForm client:visible lang={lang()} survey={survey} />
+      </div>
+    )}
+  </section>
+</Base>

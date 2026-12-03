@@ -1,0 +1,47 @@
+/* Formularele modulelor (programări, cazare, cariere, recenzii, evenimente). Culorile vin din variabilele din global.css și theme.css. */
+.rv { display: grid; gap: 20px; }
+.rv-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--bg); display: grid; gap: 16px; }
+.rv-card h3 { margin: 0; }
+.rv-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.rv-field { display: grid; gap: 6px; }
+.rv-field.rv-wide { grid-column: 1 / -1; }
+.rv-field > label { font-weight: 600; font-size: 0.95rem; }
+.rv input:not([type='checkbox']):not([type='radio']), .rv textarea, .rv select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--fg); width: 100%; }
+.rv textarea { min-height: 110px; }
+.rv-help { color: var(--muted); }
+.rv-check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; }
+.rv-check input { margin-top: 4px; }
+.rv-msg { margin: 0; font-size: 0.95rem; }
+.rv-error { color: #b91c1c; }
+.rv-ok { color: #15803d; }
+.rv-done { border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; text-align: center; }
+.rv-done h3 { margin: 0 0 8px; }
+.rv-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rv-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-pills button, .rv-option, .rv-time { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--fg); padding: 8px 14px; }
+.rv-pills button[aria-pressed='true'], .rv-option[aria-pressed='true'], .rv-time[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.rv-option { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; padding: 12px 16px; }
+.rv-option small { color: inherit; opacity: 0.75; display: block; }
+.rv-options { display: grid; gap: 8px; }
+.rv-steps { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+.rv-steps li[aria-current='step'] { color: var(--fg); font-weight: 700; }
+.rv-days, .rv-times { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.rv-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rv-summary { display: grid; gap: 6px; font-size: 0.95rem; }
+.rv-summary .rv-total { font-weight: 700; border-top: 1px solid var(--line); padding-top: 8px; }
+.rv-rooms { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.rv-room { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.rv-room img { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+.rv-room > div { padding: 16px; display: grid; gap: 8px; flex: 1; }
+.rv-tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rv-tickets li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+.rv-qty { display: inline-flex; align-items: center; gap: 10px; }
+.rv-qty button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--fg); cursor: pointer; font: inherit; }
+.rv-muted { color: var(--muted); }
+.rv-spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; margin-right: 8px; vertical-align: -2px; animation: rv-spin 0.8s linear infinite; }
+@keyframes rv-spin { to { transform: rotate(360deg); } }
+.rv-stars { color: #d97706; letter-spacing: 2px; }
+.rv-reviews { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.rv-review { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 8px; }
+.rv-review blockquote { margin: 0; }
+.rv-reply { border-left: 3px solid var(--line); padding-left: 12px; color: var(--muted); font-size: 0.95rem; }

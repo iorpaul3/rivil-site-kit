@@ -1,0 +1,7 @@
+{
+  "title": "Recenzii: recenziile publicate și formularul de recenzie",
+  "requires": ["ui"],
+  "scope": "site:reviews",
+  "pages": ["/recenzii"],
+  "segments": { "en": { "recenzii": "reviews" } }
+}

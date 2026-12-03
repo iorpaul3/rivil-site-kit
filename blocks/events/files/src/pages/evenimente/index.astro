@@ -1,0 +1,30 @@
+---
+import Base from '@/layouts/Base.astro'
+import { lang, lp, modules, t } from '@/lib/rivil'
+
+const events = await modules.events.list(lang()).catch(() => [])
+const when = (iso: string, timeZone: string) => new Intl.DateTimeFormat(lang(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso))
+const from = (n: number | null, currency: string) => (n === null ? '' : n > 0 ? t('de la ', 'from ') + new Intl.NumberFormat(lang(), { style: 'currency', currency, maximumFractionDigits: 0 }).format(n) : t('Gratuit', 'Free'))
+---
+<Base title={t('Evenimente', 'Events')}>
+  <section class="wrap">
+    <h1>{t('Evenimente', 'Events')}</h1>
+    {events.length ? (
+      <div class="grid">
+        {events.map((e) => (
+          <a class="card" href={lp(`/evenimente/${e.code}`)}>
+            {e.imageUrl && <img alt="" loading="lazy" src={e.imageUrl} />}
+            <div class="card-body">
+              <h2>{e.title}</h2>
+              <p>{when(e.startsAt, e.timezone)}</p>
+              <p>{[e.venueName, from(e.fromPrice, e.currency)].filter(Boolean).join(' · ')}</p>
+              {e.state === 'cancelled' && <p><b>{t('Anulat', 'Cancelled')}</b></p>}
+            </div>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p class="muted">{t('Nu sunt evenimente programate acum.', 'There are no upcoming events right now.')}</p>
+    )}
+  </section>
+</Base>

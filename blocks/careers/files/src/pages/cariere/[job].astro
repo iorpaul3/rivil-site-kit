@@ -1,0 +1,49 @@
+---
+import { textToHtml } from '@rivil-solutions/site-kit'
+
+import Base from '@/layouts/Base.astro'
+import ApplyForm from '@/components/rivil/ApplyForm'
+import NotFound from '@/components/NotFound.astro'
+import { lang, lp, modules, siteUrl, t } from '@/lib/rivil'
+
+const data = await modules.careers.job(Astro.params.job ?? '', lang()).catch(() => null)
+const p = data?.posting
+if (!p) Astro.response.status = 404
+const sections = p
+  ? [
+      { title: t('Ce vei face', 'What you will do'), html: textToHtml(p.description) },
+      { title: t('Ce căutăm', 'What we look for'), html: textToHtml(p.requirements) },
+      { title: t('Ce oferim', 'What we offer'), html: textToHtml(p.benefits) },
+      ...(p.sections ?? []).map((s) => ({ title: s.title, html: textToHtml(s.body) })),
+    ].filter((s) => s.html)
+  : []
+const ld = p && JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'JobPosting',
+  title: p.title,
+  description: [p.description, p.requirements, p.benefits].filter(Boolean).join('\n\n'),
+  datePosted: p.publishedAt?.slice(0, 10),
+  validThrough: p.closesAt ?? undefined,
+  hiringOrganization: { '@type': 'Organization', sameAs: siteUrl() },
+  jobLocation: p.location ? { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: p.location } } : undefined,
+}).replace(/</g, '\\u003c')
+---
+{p ? (
+  <Base title={p.seo?.title || p.title} description={p.seo?.description || p.description?.slice(0, 160)}>
+    <article class="wrap entry">
+      <p><a href={lp('/cariere')}>{t('Toate posturile', 'All positions')}</a></p>
+      <h1>{p.title}</h1>
+      <p class="lead">{[p.location, p.employmentType, p.workMode, p.salary].filter(Boolean).join(' · ')}</p>
+      {sections.map((s) => (
+        <section>
+          <h2>{s.title}</h2>
+          <div class="prose" set:html={s.html} />
+        </section>
+      ))}
+      <div style="margin-top:40px">
+        <ApplyForm client:visible info={data!.info} job={p.slug} lang={lang()} />
+      </div>
+    </article>
+    <script is:inline type="application/ld+json" set:html={ld} />
+  </Base>
+) : <NotFound />}

@@ -1,0 +1,7 @@
+{
+  "title": "Evenimente: lista, pagina evenimentului, bilete cu plată, comanda",
+  "requires": ["ui"],
+  "scope": "site:events",
+  "pages": ["/evenimente"],
+  "segments": { "en": { "evenimente": "events" } }
+}

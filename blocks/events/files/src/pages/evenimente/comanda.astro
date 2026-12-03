@@ -1,0 +1,36 @@
+---
+import Base from '@/layouts/Base.astro'
+import NotFound from '@/components/NotFound.astro'
+import { lang, lp, modules, t } from '@/lib/rivil'
+
+/** Comanda de bilete, după `?order_token=` (întoarcerea de la plată sau linkul din email). */
+const token = Astro.url.searchParams.get('order_token') ?? ''
+const order = /^[A-Za-z0-9_.-]{10,200}$/.test(token) ? await modules.events.order(token, lang()).catch(() => null) : null
+if (!order) Astro.response.status = 404
+Astro.response.headers.set('Cache-Control', 'no-store')
+const status: Record<string, [string, string]> = {
+  paid: ['Comanda e confirmată. Biletele au plecat pe email.', 'Your order is confirmed. The tickets were emailed to you.'],
+  reserved: ['Locurile sunt rezervate până la plată.', 'Your seats are reserved until payment.'],
+  cancelled: ['Comanda a fost anulată.', 'This order was cancelled.'],
+  refunded: ['Comanda a fost rambursată.', 'This order was refunded.'],
+}
+const amount = (n: number, currency: string) => new Intl.NumberFormat(lang(), { style: 'currency', currency, maximumFractionDigits: 2 }).format(n)
+---
+{order ? (
+  <Base title={t('Comanda ta', 'Your order')} noindex>
+    <section class="wrap entry">
+      <h1>{order.event.title}</h1>
+      <p class="lead">{t(...(status[order.status] ?? [order.status, order.status]))}</p>
+      {order.lateWithoutSeats && <p><b>{t('Plata a ajuns după ce locurile s-au ocupat; banii se întorc pe card.', 'The payment arrived after the seats were taken; the money is refunded to your card.')}</b></p>}
+      {order.paymentUrl && <p><a class="btn" href={order.paymentUrl}>{t('Plătește acum', 'Pay now')}</a></p>}
+      <ul>
+        {order.tickets.map((x) => <li>{x.typeName}, {x.attendeeName} (#{x.number})</li>)}
+      </ul>
+      <p>Total: <b>{amount(order.total, order.currency)}</b></p>
+      {order.status === 'paid' && order.tickets.length > 0 && (
+        <p><a class="btn" href={`/api/rivil/events/orders/${encodeURIComponent(token)}/pdf`} data-nolang>{t('Descarcă biletele (PDF)', 'Download tickets (PDF)')}</a></p>
+      )}
+      <p><a href={lp('/evenimente')}>{t('Alte evenimente', 'More events')}</a></p>
+    </section>
+  </Base>
+) : <NotFound />}

@@ -1,0 +1,18 @@
+---
+import Base from '@/layouts/Base.astro'
+import BookingForm from '@/components/rivil/BookingForm'
+import NotFound from '@/components/NotFound.astro'
+import { lang, modules, t } from '@/lib/rivil'
+
+/** Programarea online. `?serviciu=<id>` pornește cu serviciul ales (link de pe pagina serviciului). */
+const catalog = await modules.booking.catalog(lang()).catch(() => null)
+if (!catalog) Astro.response.status = 404
+---
+{catalog ? (
+  <Base title={t('Programare online', 'Book an appointment')}>
+    <section class="wrap">
+      <h1>{t('Programare online', 'Book an appointment')}</h1>
+      <BookingForm catalog={catalog} client:load initialService={Astro.url.searchParams.get('serviciu') ?? undefined} lang={lang()} />
+    </section>
+  </Base>
+) : <NotFound />}

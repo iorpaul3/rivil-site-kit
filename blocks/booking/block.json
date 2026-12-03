@@ -1,0 +1,7 @@
+{
+  "title": "Programări online: servicii, specialist, oră, confirmare",
+  "requires": ["ui"],
+  "scope": "site:booking",
+  "pages": ["/programare"],
+  "segments": { "en": { "programare": "booking" } }
+}

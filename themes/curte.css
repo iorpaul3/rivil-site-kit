@@ -1,0 +1,12 @@
+/* Atelierul din Curte: evenimente și ateliere, cald, accent cărămiziu. */
+:root {
+  --bg: #fffdf9;
+  --fg: #231a2e;
+  --muted: #665c6e;
+  --line: #efe4d4;
+  --accent: #b8452e;
+  --accent-fg: #ffffff;
+  --radius: 16px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+}

@@ -1,0 +1,12 @@
+/* Solvar: firmă, cariere, sobru, colțuri drepte. */
+:root {
+  --bg: #f7f8f3;
+  --fg: #0d1f1b;
+  --muted: #55635e;
+  --line: #dfe3da;
+  --accent: #0b1f1c;
+  --accent-fg: #c8f169;
+  --radius: 0px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

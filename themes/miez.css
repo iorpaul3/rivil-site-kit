@@ -1,0 +1,12 @@
+/* Școala Miez: cursuri, clar, accent albastru. */
+:root {
+  --bg: #ffffff;
+  --fg: #17181c;
+  --muted: #5b5d66;
+  --line: #f1ecdf;
+  --accent: #2f46d6;
+  --accent-fg: #ffffff;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

@@ -1,0 +1,32 @@
+---
+import Base from '@/layouts/Base.astro'
+import ApplyForm from '@/components/rivil/ApplyForm'
+import { lang, lp, modules, t } from '@/lib/rivil'
+
+const [jobs, spontaneous] = await Promise.all([modules.careers.list(lang()).catch(() => []), modules.careers.spontaneous(lang()).catch(() => null)])
+---
+<Base title={t('Cariere', 'Careers')}>
+  <section class="wrap">
+    <h1>{t('Cariere', 'Careers')}</h1>
+    {jobs.length ? (
+      <div class="grid">
+        {jobs.map((j) => (
+          <a class="card" href={lp(`/cariere/${j.slug}`)}>
+            <div class="card-body">
+              <h2>{j.title}</h2>
+              <p>{[j.location, j.employmentType, j.workMode, j.salary].filter(Boolean).join(' · ')}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p class="muted">{t('Nu avem posturi deschise acum.', 'There are no open positions right now.')}</p>
+    )}
+    {spontaneous && (
+      <div style="margin-top:48px">
+        <h2>{t('Aplicare spontană', 'Spontaneous application')}</h2>
+        <ApplyForm client:visible info={spontaneous.info} lang={lang()} />
+      </div>
+    )}
+  </section>
+</Base>

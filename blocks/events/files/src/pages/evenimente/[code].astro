@@ -1,0 +1,35 @@
+---
+import Base from '@/layouts/Base.astro'
+import EventCheckout from '@/components/rivil/EventCheckout'
+import NotFound from '@/components/NotFound.astro'
+import { lang, lp, modules, t } from '@/lib/rivil'
+
+/** Pagina unui eveniment, cu locurile de acum. `?access=` deschide biletele ascunse, `?invite=` locul ținut din lista de așteptare. */
+const sp = Astro.url.searchParams
+const access = sp.get('access') ?? undefined
+const invite = sp.get('invite') ?? undefined
+const e = await modules.events.get(Astro.params.code ?? '', { lang: lang(), access, invite }).catch(() => null)
+if (!e) Astro.response.status = 404
+Astro.response.headers.set('Cache-Control', 'no-store')
+const when = (iso: string, timeZone: string) => new Intl.DateTimeFormat(lang(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso))
+---
+{e ? (
+  <Base title={e.title} description={e.summary} image={e.imageUrl}>
+    <article class="wrap entry">
+      <p><a href={lp('/evenimente')}>{t('Toate evenimentele', 'All events')}</a></p>
+      <h1>{e.title}</h1>
+      <p class="lead">{when(e.startsAt, e.timezone)}{e.venueName && ` · ${e.venueName}`}</p>
+      {e.venueAddress && <p class="muted">{e.venueAddress}</p>}
+      {e.imageUrl && <img class="hero" alt="" src={e.imageUrl} />}
+      {e.description && <div class="prose" set:html={e.description} />}
+      {e.state === 'open' ? (
+        <div style="margin-top:32px">
+          <EventCheckout access={access} client:load event={e} invite={invite} lang={lang()} orderPath={lp('/evenimente/comanda')} />
+        </div>
+      ) : (
+        <p><b>{e.state === 'cancelled' ? t('Evenimentul a fost anulat.', 'This event was cancelled.') : t('Evenimentul s-a încheiat.', 'This event has ended.')}</b></p>
+      )}
+      {e.cancellationPolicy && <p class="muted" style="margin-top:24px">{e.cancellationPolicy}</p>}
+    </article>
+  </Base>
+) : <NotFound />}

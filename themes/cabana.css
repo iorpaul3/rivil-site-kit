@@ -1,0 +1,12 @@
+/* Cabana Măgura: cazare la munte, cald, cu titluri serif. */
+:root {
+  --bg: #fbf8f2;
+  --fg: #2b2620;
+  --muted: #6b6155;
+  --line: #e9e1d2;
+  --accent: #a8571f;
+  --accent-fg: #ffffff;
+  --radius: 6px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+}

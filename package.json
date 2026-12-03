@@ -1,0 +1,70 @@
+{
+  "name": "@rivil-solutions/site-kit",
+  "version": "0.1.1",
+  "description": "Client pentru API-ul de site Rivil (/api/site/v1): conținut, module, memorie cu golire prin webhook, imagini, limbi, sitemap, blocuri pentru starter.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iorpaul3/rivil-site-kit.git"
+  },
+  "homepage": "https://github.com/iorpaul3/rivil-site-kit#readme",
+  "bugs": "https://github.com/iorpaul3/rivil-site-kit/issues",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "blocks",
+    "themes",
+    "bin",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./astro-image": {
+      "types": "./dist/astro-image.d.ts",
+      "import": "./dist/astro-image.js"
+    },
+    "./web": {
+      "types": "./dist/web.d.ts",
+      "import": "./dist/web.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm check && pnpm test && pnpm build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.8.2",
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "bin": {
+    "rivil": "bin/rivil.mjs"
+  }
+}

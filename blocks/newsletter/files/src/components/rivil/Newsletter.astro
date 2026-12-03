@@ -1,0 +1,35 @@
+---
+import { lang, t } from '@/lib/rivil'
+
+/** Abonarea la noutăți: ERP-ul trimite emailul de confirmare; omul apare în listă abia după ce apasă butonul din email. Se pune în orice pagină sau în subsol. */
+const consent = t('Sunt de acord să primesc noutăți pe email. Mă pot dezabona oricând.', 'I agree to receive news by email. I can unsubscribe at any time.')
+---
+<form class="form" data-rivil-newsletter data-lang={lang()} novalidate>
+  <label>Email<input name="email" type="email" autocomplete="email" required /></label>
+  <label class="check"><input name="consent" type="checkbox" required /> <span data-consent>{consent}</span></label>
+  <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true" />
+  <button class="btn" type="submit">{t('Mă abonez', 'Subscribe')}</button>
+  <p class="form-status" role="status" hidden></p>
+</form>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-rivil-newsletter]')) {
+    const en = form.dataset.lang !== 'ro'
+    const status = form.querySelector<HTMLElement>('.form-status')!
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      if (!form.reportValidity()) return
+      const data = new FormData(form)
+      const res = await fetch('/api/rivil/newsletter', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: data.get('email'), website: data.get('website'), lang: form.dataset.lang, consent_text: form.querySelector('[data-consent]')?.textContent }),
+      }).catch(() => null)
+      const out = await res?.json().catch(() => ({}))
+      status.hidden = false
+      status.classList.toggle('error', !res?.ok)
+      status.textContent = res?.ok ? (en ? 'Check your inbox to confirm.' : 'Verifică emailul și confirmă abonarea.') : out?.error?.message || (en ? 'Please try again.' : 'Încearcă din nou.')
+      if (res?.ok) form.reset()
+    })
+  }
+</script>

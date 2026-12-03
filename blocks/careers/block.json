@@ -1,0 +1,7 @@
+{
+  "title": "Cariere: joburi deschise, pagina jobului, aplicare cu CV",
+  "requires": ["ui"],
+  "scope": "site:careers",
+  "pages": ["/cariere"],
+  "segments": { "en": { "cariere": "careers" } }
+}

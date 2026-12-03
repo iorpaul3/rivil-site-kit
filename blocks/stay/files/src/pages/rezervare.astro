@@ -1,0 +1,11 @@
+---
+import Base from '@/layouts/Base.astro'
+import StayBooking from '@/components/rivil/StayBooking'
+import { lang, t } from '@/lib/rivil'
+---
+<Base title={t('Rezervă o cameră', 'Book a room')}>
+  <section class="wrap">
+    <h1>{t('Rezervă o cameră', 'Book a room')}</h1>
+    <StayBooking client:load lang={lang()} />
+  </section>
+</Base>

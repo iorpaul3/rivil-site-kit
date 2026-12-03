@@ -1,0 +1,7 @@
+{
+  "title": "Cazare: camere libere pe nopți, rezervare",
+  "requires": ["ui"],
+  "scope": "site:stay",
+  "pages": ["/rezervare"],
+  "segments": { "en": { "rezervare": "book" } }
+}

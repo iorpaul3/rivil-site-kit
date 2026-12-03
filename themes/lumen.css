@@ -1,0 +1,12 @@
+/* Casa Lumen: magazin de obiecte pentru casă, verde închis și auriu. */
+:root {
+  --bg: #f7f3ec;
+  --fg: #16221c;
+  --muted: #66685d;
+  --line: #ddd5c5;
+  --accent: #1f4d3a;
+  --accent-fg: #ffffff;
+  --radius: 12px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+}

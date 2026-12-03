@@ -1,0 +1,12 @@
+/* Aer Studio: programări (salon, wellness), luminos, butoane rotunde. */
+:root {
+  --bg: #fbf8f2;
+  --fg: #1e2b24;
+  --muted: #57635b;
+  --line: #ebe3d4;
+  --accent: #c9472a;
+  --accent-fg: #ffffff;
+  --radius: 18px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
