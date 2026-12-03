@@ -45,7 +45,7 @@ describe('rivil add', () => {
     run(d, 'add', 'reviews')
     const file = join(d, 'src/pages/recenzii.astro')
     writeFileSync(file, 'al meu')
-    expect(run(d, 'add', 'reviews')).toContain('există  src/pages/recenzii.astro')
+    expect(run(d, 'add', 'reviews')).toContain('exists   src/pages/recenzii.astro')
     expect(readFileSync(file, 'utf8')).toBe('al meu')
     run(d, 'add', 'reviews', '--force')
     expect(readFileSync(file, 'utf8')).not.toBe('al meu')
@@ -58,10 +58,10 @@ describe('rivil add', () => {
   })
 
   it('un bloc necunoscut sau un folder fără site dau eroare', () => {
-    expect(fail(project(), 'add', 'nimic')).toContain('Nu există blocul')
+    expect(fail(project(), 'add', 'nimic')).toContain('No block named')
     const empty = mkdtempSync(join(tmpdir(), 'rivil-cli-'))
     dirs.push(empty)
-    expect(fail(empty, 'add', 'booking')).toContain('folderul site-ului')
+    expect(fail(empty, 'add', 'booking')).toContain('site folder')
   })
 
   it('aspectul merge în src/styles/theme.css', () => {

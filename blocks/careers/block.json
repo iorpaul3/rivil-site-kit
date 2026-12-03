@@ -1,5 +1,5 @@
 {
-  "title": "Cariere: joburi deschise, pagina jobului, aplicare cu CV",
+  "title": "Careers: open jobs, job page, application with CV",
   "requires": ["ui"],
   "scope": "site:careers",
   "pages": ["/cariere"],

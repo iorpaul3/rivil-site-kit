@@ -1,5 +1,5 @@
 {
-  "title": "Programări online: servicii, specialist, oră, confirmare",
+  "title": "Online booking: services, specialist, time, confirmation",
   "requires": ["ui"],
   "scope": "site:booking",
   "pages": ["/programare"],

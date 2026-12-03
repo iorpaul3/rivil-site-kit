@@ -1,5 +1,5 @@
 {
-  "title": "Cazare: camere libere pe nopți, rezervare",
+  "title": "Stay: free rooms by night, reservation",
   "requires": ["ui"],
   "scope": "site:stay",
   "pages": ["/rezervare"],

@@ -1,7 +1,7 @@
 # @rivil-solutions/site-kit
 
-Clientul pentru API-ul de site Rivil (`/api/site/v1`), pentru site-uri Astro (sau orice server Node) construite peste Rivil ERP.
-Rulează doar pe server: cheia de site nu ajunge în browser.
+The client for the Rivil site API (`/api/site/v1`), for Astro sites (or any Node server) built on top of Rivil ERP.
+It runs on the server only: the site key never reaches the browser.
 
 ```ts
 import { createContentApi, createSiteClient } from '@rivil-solutions/site-kit'
@@ -9,47 +9,55 @@ import { createContentApi, createSiteClient } from '@rivil-solutions/site-kit'
 export const rivil = createSiteClient({ url: process.env.ERP_URL!, key: process.env.ERP_SITE_KEY! })
 export const content = createContentApi(rivil)
 
-const menus = await content.menus('ro')
-const page = await content.one('page', 'despre', 'ro')
+const menus = await content.menus('en')
+const page = await content.one('page', 'about', 'en')
 ```
 
-## Ce conține
+To start a new site, use the starter: [rivil-site-template](https://github.com/iorpaul3/rivil-site-template).
 
-- `createSiteClient`: cereri cu cheia de site; citirile (`get`) stau în memorie (60 s proaspete, apoi servite vechi și reîmprospătate în fundal), cererile identice se unesc, `purge()` reîmprospătează tot după un webhook. Erorile ERP vin ca `RivilApiError` (`status`, `code`, `message`).
-- `createContentApi`: modulul Site (setări, meniuri, redirecturi, termeni, intrări, căutare, formulare).
-- `rivilWebhookHandler` / `verifyRivilSignature`: webhook-urile semnate (`X-Rivil-Signature`).
-- `visitorIp` + antetul `X-Rivil-Client-IP`: limitele din ERP se aplică pe vizitator.
-- `createI18n`: limba din prefixul adresei (`/en/...`), `t()`, `lp()`, segmente traduse, linkuri interne cu prefix.
-- `imageAt`, `imageWidths` și `@rivil-solutions/site-kit/astro-image`: pozele din Galerie la lățimea potrivită, fără prelucrare pe server.
-- `sitemapXml`, `robotsTxt`, `matchRedirect`: SEO și redirecturile din ERP.
-- `consentScriptUrl`: bannerul Rivil Consent.
-- `createShopApi`: magazinul (catalog, coș, livrare, checkout, cont de client, carduri cadou, retururi), cu limba în adresă și `purgeChanged` pentru webhook-ul `shop.changed`.
-- `accountProxy` + `AUTH_ROUTES`: contul de client (portal) prin site, cu sesiunea în cookie httpOnly și doar rutele permise.
+## What's inside
 
-- `createModulesApi`: citirile publice ale modulelor (programări, cariere, recenzii, evenimente) pentru paginile randate pe server.
-- `siteProxy` + `MODULE_ROUTES`: browserul cheamă `/api/rivil/<modul>/...` pe site, site-ul cheamă ERP-ul cu cheia; trec doar acțiunile unui vizitator.
-- `@rivil-solutions/site-kit/web`: ce rulează și în browser (`rivilFetch`, `SiteError`, sume, zile, consimțăminte, `bookingPlan`).
-- `@rivil-solutions/site-kit/react`: logica formularelor de modul, fără aspect (`useBooking`, `useStay`, `useApplication`, `useReview`, `useEventCheckout`).
-- CLI `rivil`: `rivil add <modul>` copiază în site paginile și componentele unui modul (stilizate, ale site-ului de acum înainte), `rivil theme <nume>` pune un aspect de pornire, `rivil list`.
+- `createSiteClient`: requests with the site key. Reads (`get`) are cached in memory (fresh for 60 s, then served stale and refreshed in the background), identical requests are merged, and `purge()` refreshes everything after a webhook. ERP errors come as `RivilApiError` (`status`, `code`, `message`).
+- `createContentApi`: the Site module (settings, menus, redirects, terms, entries, search, forms).
+- `createModulesApi`: public reads of the modules (booking, careers, reviews, events) for server-rendered pages.
+- `siteProxy` + `MODULE_ROUTES`: the browser calls `/api/rivil/<module>/...` on the site, and the site calls the ERP with the key. Only visitor actions get through.
+- `@rivil-solutions/site-kit/web`: what also runs in the browser (`rivilFetch`, `SiteError`, money, days, consents, `bookingPlan`).
+- `@rivil-solutions/site-kit/react`: the logic of the module forms, with no styling (`useBooking`, `useStay`, `useApplication`, `useReview`, `useEventCheckout`).
+- `rivilWebhookHandler` / `verifyRivilSignature`: signed webhooks (`X-Rivil-Signature`).
+- `visitorIp` + the `X-Rivil-Client-IP` header: ERP rate limits apply per visitor, not per site.
+- `createI18n`: the language from the URL prefix (`/en/...`), `t()`, `lp()`, translated segments, prefixed internal links.
+- `imageAt`, `imageWidths` and `@rivil-solutions/site-kit/astro-image`: Gallery images at the right width, with no processing on the server.
+- `sitemapXml`, `robotsTxt`, `matchRedirect`: SEO and the redirects set in the ERP.
+- `consentScriptUrl`: the Rivil Consent banner.
+- `createShopApi`: the shop (catalog, cart, shipping, checkout, customer account, gift cards, returns), with the language in the URL and `purgeChanged` for the `shop.changed` webhook.
+- `accountProxy` + `AUTH_ROUTES`: the customer account (portal) through the site, with the session in an httpOnly cookie and only the allowed routes.
+- The `rivil` CLI: copies module pages and starting themes into a site (see below).
 
-## Module în site
+## Modules on a site
+
+```
+npx rivil list
+npx rivil add booking events
+npx rivil theme cabana
+```
+
+`rivil add` copies the module's pages and styled components into the site. From then on they belong to the site and can be changed freely. The logic (free slots, holds, validation, submitting) stays in this package and is updated with it. The command also prints the scopes the site key needs and the English URL segments to add to `site.config.ts`.
+
+Modules: `booking`, `stay`, `careers`, `reviews`, `events`, `newsletter`. Themes: `aer`, `cabana`, `curte`, `lumen`, `miez`, `solvar`.
+
+The components call the site, never the ERP directly, through this route:
 
 ```ts
 // src/pages/api/rivil/[...path].ts
 import { siteProxy } from '@rivil-solutions/site-kit'
 import { client, siteUrl } from '../../../lib/rivil'
 
-// origins: în spatele unui proxy Astro vede cererea pe localhost
+// origins: behind a reverse proxy, Astro sees the request on localhost
 const proxy = siteProxy({ client, origins: [siteUrl()] })
 export const ALL = (c) => proxy({ request: c.request, path: c.params.path, clientAddress: c.clientAddress })
 ```
 
-```
-npx rivil add booking events
-npx rivil theme cabana
-```
-
-## Magazin
+## Shop
 
 ```ts
 import { createShopApi, createSiteClient } from '@rivil-solutions/site-kit'
@@ -57,10 +65,10 @@ import { createShopApi, createSiteClient } from '@rivil-solutions/site-kit'
 const client = createSiteClient({ url: process.env.ERP_URL!, key: process.env.SHOP_CHANNEL_KEY!, visitorIp: () => ipStore.getStore() })
 export const shop = createShopApi(client, { lang: () => i18n.lang() })
 
-// webhook shop.changed: shop.purgeChanged(event.data.object)
+// shop.changed webhook: shop.purgeChanged(event.data.object)
 ```
 
-## Cont de client
+## Customer account
 
 ```ts
 // src/pages/api/account/[...path].ts
@@ -86,13 +94,17 @@ export const POST = ({ request }) => rivilWebhookHandler(process.env.ERP_WEBHOOK
 })(request)
 ```
 
-## Imagini în Astro
+## Images in Astro
 
 ```js
 // astro.config.mjs
 export default defineConfig({ image: { service: { entrypoint: '@rivil-solutions/site-kit/astro-image' } } })
 ```
 
-## Dezvoltare
+## Development
 
-`pnpm test`, `pnpm check`, `pnpm build`. Publicarea: `npm publish --access public` (rulează întâi verificările).
+`pnpm test`, `pnpm check`, `pnpm build`. Publishing runs the checks first (`prepublishOnly`).
+
+## License
+
+MIT

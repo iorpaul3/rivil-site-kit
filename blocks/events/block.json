@@ -1,5 +1,5 @@
 {
-  "title": "Evenimente: lista, pagina evenimentului, bilete cu plată, comanda",
+  "title": "Events: list, event page, paid tickets, order",
   "requires": ["ui"],
   "scope": "site:events",
   "pages": ["/evenimente"],
