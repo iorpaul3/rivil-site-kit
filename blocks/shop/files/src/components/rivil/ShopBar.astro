@@ -1,0 +1,18 @@
+---
+import CartCount from './CartCount'
+import { i18n, lp, t } from '@/lib/rivil'
+import { store } from '@/lib/shop'
+import '@/styles/rivil-shop.css'
+
+/** Legăturile magazinului (catalog, cont, coș cu numărul de bucăți), deasupra paginilor lui. */
+const cart = await store.cart(Astro.cookies)
+const here = i18n.toDefault(Astro.url.pathname)
+const on = (p: string) => (here === p || here.startsWith(`${p}/`) ? 'page' : undefined)
+---
+<div class="shop-bar wrap">
+  <nav aria-label={t('Magazin', 'Shop')}>
+    <a href={lp('/magazin')} aria-current={on('/magazin')}>{t('Produse', 'Products')}</a>
+    <a href={lp('/cont')} aria-current={on('/cont')}>{t('Contul meu', 'My account')}</a>
+  </nav>
+  <a href={lp('/cos')} aria-current={on('/cos')}>{t('Coș', 'Cart')}<CartCount client:load initial={cart.count} /></a>
+</div>

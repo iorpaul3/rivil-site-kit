@@ -129,6 +129,7 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
 
     register: (body: unknown) => send('/accounts', json(body)),
     login: (body: unknown) => send('/accounts/login', json(body)),
+    passwordReset: (body: { email: string }) => send('/accounts/password/reset', json(body)),
     me: (session: string) => send('/me', { session }),
     updateMe: (session: string, body: unknown) => send('/me', { ...json(body, 'PATCH'), session }),
     loyalty: (session: string) => send('/me/loyalty', { session }),

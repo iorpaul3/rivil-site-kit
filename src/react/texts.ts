@@ -11,6 +11,10 @@ const RO = {
   cv: 'Atașează CV-ul.',
   cvSize: 'CV-ul e prea mare.',
   tickets: 'Alege cel puțin un bilet.',
+  cartEmpty: 'Coșul e gol.',
+  password: 'Completează parola (minim 8 caractere).',
+  passwordMatch: 'Parolele nu coincid.',
+  loginFailed: 'Email sau parolă incorectă.',
 }
 const EN: typeof RO = {
   required: 'Fill in the required fields.',
@@ -24,6 +28,10 @@ const EN: typeof RO = {
   cv: 'Attach your CV.',
   cvSize: 'The CV is too large.',
   tickets: 'Pick at least one ticket.',
+  cartEmpty: 'Your cart is empty.',
+  password: 'Enter a password (at least 8 characters).',
+  passwordMatch: 'Passwords do not match.',
+  loginFailed: 'Incorrect email or password.',
 }
 
 export type FormText = keyof typeof RO

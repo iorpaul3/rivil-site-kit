@@ -1,0 +1,31 @@
+---
+import type { Course } from '@rivil-solutions/site-kit'
+
+import { lp, t } from '@/lib/rivil'
+import { chapters, minutes } from '@/lib/courses'
+
+/** Cuprinsul cursului pe capitole: lecțiile deschise sunt linkuri, cele închise doar text; cele terminate au un punct. */
+type Props = { course: Course; current?: string }
+const { course, current } = Astro.props
+---
+<nav class="outline" aria-label={t('Cuprinsul cursului', 'Course contents')}>
+  {chapters(course.lessons).map((ch) => (
+    <div>
+      <h3>{ch.title}</h3>
+      <ol>
+        {ch.lessons.map((l) => (
+          <li>
+            {l.locked ? (
+              <span><span>{l.title}</span><small>{minutes(l.duration_seconds)}</small></span>
+            ) : (
+              <a href={lp(`/cursuri/${course.slug}/${l.id}`)} aria-current={l.id === current ? 'page' : undefined}>
+                <span class:list={{ done: l.completed }}>{l.title}</span>
+                <small>{!course.enrolled && l.preview ? t('liberă', 'free') : minutes(l.duration_seconds)}</small>
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  ))}
+</nav>

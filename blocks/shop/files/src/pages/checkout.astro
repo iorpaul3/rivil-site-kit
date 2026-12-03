@@ -1,0 +1,40 @@
+---
+import Base from '@/layouts/Base.astro'
+import Checkout from '@/components/rivil/Checkout'
+import ShopBar from '@/components/rivil/ShopBar.astro'
+import { lang, lp, t } from '@/lib/rivil'
+import { shop, store, TERMS_PATH } from '@/lib/shop'
+
+/** Comanda: cu coșul gol, înapoi la coș. Clientul logat are datele și adresa implicită deja completate. */
+const cart = await store.cart(Astro.cookies)
+if (!cart.lines.length) return Astro.redirect(lp('/cos'))
+Astro.response.headers.set('Cache-Control', 'no-store')
+
+const [pay, geo, ch, acc] = await Promise.all([
+  shop.paymentMethods().catch(() => ({ items: [] })),
+  shop.counties().catch(() => ({ items: [] })),
+  store.channel(),
+  store.account(Astro.cookies),
+])
+const home = (acc?.addresses.find((a) => a.is_default) ?? acc?.addresses[0])?.address
+const prefill = acc
+  ? { name: acc.me.name ?? '', email: acc.me.email ?? '', phone: acc.me.phone ?? home?.phone ?? '', county: home?.county ?? '', city: home?.city ?? '', street: home?.street ?? '', postal_code: home?.postal_code ?? '' }
+  : undefined
+---
+<Base title={t('Finalizează comanda', 'Checkout')} noindex>
+  <ShopBar />
+  <section class="wrap">
+    <h1>{t('Finalizează comanda', 'Checkout')}</h1>
+    {!acc && <p class="muted">{t('Ai cont? ', 'Have an account? ')}<a href={lp('/cont')}>{t('Intră', 'Sign in')}</a>{t(' și datele se completează singure.', ' and your details fill in by themselves.')}</p>}
+    <Checkout
+      client:load
+      cart={cart}
+      counties={geo.items}
+      lang={lang()}
+      marketingLabel={ch?.settings?.marketing_consent_label ?? null}
+      payments={pay.items}
+      prefill={prefill}
+      termsPath={lp(TERMS_PATH)}
+    />
+  </section>
+</Base>

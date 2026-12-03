@@ -1,0 +1,77 @@
+---
+import Base from '@/layouts/Base.astro'
+import NotFound from '@/components/NotFound.astro'
+import CourseAction from '@/components/rivil/CourseAction'
+import CourseOutline from '@/components/rivil/CourseOutline.astro'
+import { Message } from '@/components/rivil/ui'
+import { lang, lp, t } from '@/lib/rivil'
+import { accessText, courses, day, price, UUID } from '@/lib/courses'
+import '@/styles/rivil-courses.css'
+
+/** Pagina unui curs: descrierea, cuprinsul, cine predă și, în lateral, progresul sau înscrierea / cumpărarea. */
+const session = courses.session(Astro.cookies)
+// întoarcerea de la plată: starea comenzii se cere înaintea cursului, ca accesul abia dat să se vadă
+const asked = Astro.url.searchParams.get('comanda') ?? ''
+const bought = session && UUID.test(asked) ? await courses.order(asked, session) : null
+const [course, me] = await Promise.all([courses.courseBySlug(Astro.params.slug ?? '', session), courses.me(session)])
+if (!course) Astro.response.status = 404
+if (session) Astro.response.headers.set('Cache-Control', 'no-store')
+const quote = course && !course.enrolled && course.price > 0 ? await courses.quote(course.id) : null
+const total = course?.lessons.length ?? 0
+const done = course?.lessons.filter((l) => l.completed).length ?? 0
+const next = course?.enrolled ? (course.lessons.find((l) => !l.completed) ?? course.lessons[0]) : course?.lessons.find((l) => !l.locked)
+const here = lp(`/cursuri/${Astro.params.slug}`)
+---
+{course ? (
+  <Base title={course.title} description={course.summary} image={course.image_url}>
+    <article class="wrap">
+      <p class="muted"><a href={lp('/cursuri')}>{t('Toate cursurile', 'All courses')}</a></p>
+      <h1>{course.title}</h1>
+      {course.summary && <p class="lead">{course.summary}</p>}
+      {bought && (
+        <Message kind={bought.status === 'paid' ? 'ok' : 'error'}>
+          {bought.status === 'paid'
+            ? t('Plata a intrat: cursul e în contul tău.', 'Payment received: the course is in your account.')
+            : bought.status === 'pending'
+              ? t('Așteptăm confirmarea plății. Reîncarcă pagina în câteva clipe.', 'Waiting for the payment to be confirmed. Reload the page in a moment.')
+              : t('Plata nu s-a făcut. Poți încerca din nou.', 'The payment did not go through. You can try again.')}
+        </Message>
+      )}
+      <div class="course-page">
+        <div class="rv">
+          {course.description && <div class="prose" set:html={course.description} />}
+          <h2>{t('Lecțiile', 'Lessons')}</h2>
+          <CourseOutline course={course} />
+          {course.instructor && (
+            <section>
+              <h2>{t('Cine predă', 'Your instructor')}</h2>
+              <p><b>{course.instructor.name}</b>{course.instructor.title && <span class="muted"> · {course.instructor.title}</span>}</p>
+              {course.instructor.bio && <p class="muted">{course.instructor.bio}</p>}
+            </section>
+          )}
+        </div>
+        <aside class="course-side rv-card">
+          {course.image_url && <img alt="" src={course.image_url} />}
+          {course.enrolled ? (
+            <>
+              <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax={total} aria-valuenow={done}><i style={`width:${total ? Math.round((done / total) * 100) : 0}%`} /></div>
+              <p class="course-meta">{t(`${done} din ${total} lecții terminate`, `${done} of ${total} lessons completed`)}{course.access_until ? t(`, acces până la ${day(course.access_until)}`, `, access until ${day(course.access_until)}`) : ''}</p>
+              {next && <a class="btn" href={lp(`/cursuri/${course.slug}/${next.id}`)}>{done ? t('Continuă cursul', 'Continue the course') : t('Începe cursul', 'Start the course')}</a>}
+            </>
+          ) : (
+            <>
+              <p class="course-price">{price(course.price, course.currency)}</p>
+              <p class="course-meta">{t(`${total} lecții`, `${total} lessons`)}, {accessText(course.access_days)}.</p>
+              {me ? (
+                <CourseAction client:load courseId={course.id} lang={lang()} quote={quote} />
+              ) : (
+                <a class="btn" href={lp(`/cursant?inapoi=${encodeURIComponent(here)}`)}>{course.price > 0 ? t('Intră în cont ca să-l cumperi', 'Sign in to buy it') : t('Intră în cont ca să-l adaugi', 'Sign in to add it')}</a>
+              )}
+              {next && <a href={lp(`/cursuri/${course.slug}/${next.id}`)}>{t('Vezi o lecție liberă', 'Watch a free lesson')}</a>}
+            </>
+          )}
+        </aside>
+      </div>
+    </article>
+  </Base>
+) : <NotFound />}

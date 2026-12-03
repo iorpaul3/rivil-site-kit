@@ -1,0 +1,49 @@
+---
+import Base from '@/layouts/Base.astro'
+import StudentAuth, { StudentSignOut } from '@/components/rivil/StudentAuth'
+import { lang, lp, t } from '@/lib/rivil'
+import { courses, day } from '@/lib/courses'
+import '@/styles/rivil-courses.css'
+
+/** Contul cursantului: cursurile lui cu progresul; fără sesiune, intrarea. `?inapoi=` duce înapoi la pagina de unde a venit. */
+const session = courses.session(Astro.cookies)
+const [me, mine] = session ? await Promise.all([courses.me(session), courses.myCourses(session)]) : [null, null]
+Astro.response.headers.set('Cache-Control', 'no-store')
+const back = Astro.url.searchParams.get('inapoi') ?? ''
+// doar adrese din site, ca linkul să nu poată trimite pe altă pagină
+const next = /^\/[a-z0-9/_-]*$/i.test(back) && !back.startsWith('//') ? back : undefined
+---
+<Base title={me ? t('Cursurile mele', 'My courses') : t('Intră în cont', 'Sign in')} noindex>
+  <section class="wrap">
+    {me ? (
+      <div class="rv">
+        <div class="rv-actions">
+          <h1 style="margin:0">{t('Cursurile mele', 'My courses')}</h1>
+          <StudentSignOut client:load lang={lang()} />
+        </div>
+        {mine?.length ? (
+          <div class="my-courses">
+            {mine.map((c) => (
+              <a class="card" href={lp(`/cursuri/${c.slug}`)}>
+                {c.image_url && <img alt="" loading="lazy" src={c.image_url} />}
+                <div class="card-body rv" style="gap:8px">
+                  <h2>{c.title}</h2>
+                  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(c.progress)}><i style={`width:${Math.round(c.progress)}%`} /></div>
+                  <p>{t(`${c.completed_lessons} din ${c.lessons} lecții`, `${c.completed_lessons} of ${c.lessons} lessons`)}{c.access_until ? t(`, acces până la ${day(c.access_until)}`, `, access until ${day(c.access_until)}`) : ''}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p class="muted">{t('Încă nu ai cursuri. ', 'No courses yet. ')}<a href={lp('/cursuri')}>{t('Vezi cursurile', 'See the courses')}</a></p>
+        )}
+      </div>
+    ) : (
+      <>
+        <h1>{t('Intră în cont', 'Sign in')}</h1>
+        <p class="muted">{t('Cursurile tale, progresul și materialele, într-un singur loc.', 'Your courses, progress and materials, in one place.')}</p>
+        <StudentAuth client:load lang={lang()} next={next} />
+      </>
+    )}
+  </section>
+</Base>

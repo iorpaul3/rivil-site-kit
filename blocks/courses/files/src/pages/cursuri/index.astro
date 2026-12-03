@@ -1,0 +1,37 @@
+---
+import Base from '@/layouts/Base.astro'
+import { lp, t } from '@/lib/rivil'
+import { accessText, courses, minutes, price } from '@/lib/courses'
+import '@/styles/rivil-courses.css'
+
+/** Catalogul de cursuri, cu prețul, numărul de lecții și, pentru cursantul logat, ce are deja. */
+const session = courses.session(Astro.cookies)
+const list = await courses.catalog(session)
+if (session) Astro.response.headers.set('Cache-Control', 'no-store')
+---
+<Base title={t('Cursuri', 'Courses')}>
+  <section class="wrap">
+    <div class="course-bar">
+      <h1 style="margin:0">{t('Cursuri', 'Courses')}</h1>
+      <a href={lp('/cursant')}>{session ? t('Cursurile mele', 'My courses') : t('Intră în cont', 'Sign in')}</a>
+    </div>
+    {list?.length ? (
+      <div class="grid">
+        {list.map((c) => (
+          <a class="card" href={lp(`/cursuri/${c.slug}`)}>
+            {c.image_url && <img alt="" loading="lazy" src={c.image_url} />}
+            <div class="card-body">
+              <h2>{c.title}</h2>
+              {c.summary && <p>{c.summary}</p>}
+              <p class="course-meta" style="margin-top:10px">
+                {[c.enrolled ? t('În contul tău', 'In your account') : price(c.price, c.currency), t(`${c.lessons} lecții`, `${c.lessons} lessons`), minutes(c.duration_seconds), c.enrolled ? '' : accessText(c.access_days)].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p class="empty muted">{list ? t('Nu sunt cursuri deschise acum.', 'There are no open courses right now.') : t('Cursurile nu pot fi afișate acum. Revino peste câteva minute.', 'The courses cannot be shown right now. Come back in a few minutes.')}</p>
+    )}
+  </section>
+</Base>

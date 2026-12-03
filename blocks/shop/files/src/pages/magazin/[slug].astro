@@ -1,0 +1,53 @@
+---
+import Base from '@/layouts/Base.astro'
+import NotFound from '@/components/NotFound.astro'
+import ProductView from '@/components/rivil/ProductView'
+import ShopBar from '@/components/rivil/ShopBar.astro'
+import { lang, lp, t } from '@/lib/rivil'
+import { shop } from '@/lib/shop'
+import '@/styles/rivil-shop.css'
+
+/** Fișa unui produs: variante, preț, stoc, descriere, detalii și recenziile aprobate. */
+const slug = Astro.params.slug ?? ''
+const [p, rev] = await Promise.all([shop.product(slug).catch(() => null), shop.productReviews(slug).catch(() => null)])
+if (!p) Astro.response.status = 404
+const reviews = ((rev?.items ?? []) as Array<{ rating: number; title: string | null; body: string | null; author: string | null }>).slice(0, 6)
+const count = Number(rev?.rating_count ?? 0)
+const average = Number(rev?.rating_avg ?? 0)
+const facts = Object.entries((p?.attributes ?? {}) as Record<string, string>)
+const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n))
+---
+{p ? (
+  <Base title={p.seo?.title ?? p.title} description={p.seo?.description ?? p.short_description} image={p.seo?.image_url ?? p.images?.[0]?.url}>
+    <ShopBar />
+    <article class="wrap">
+      <p class="muted"><a href={lp('/magazin')}>{t('Magazin', 'Shop')}</a>{p.collections?.[0] && <> / <a href={lp(`/magazin?c=${encodeURIComponent(p.collections[0].slug)}`)}>{p.collections[0].name}</a></>}</p>
+      <ProductView client:load cartPath={lp('/cos')} lang={lang()} product={p} />
+      <div class="product" style="margin-top:48px">
+        <div>
+          {p.description && <div class="prose" set:html={p.description} />}
+        </div>
+        {facts.length > 0 && (
+          <dl class="facts">
+            {facts.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}
+          </dl>
+        )}
+      </div>
+      {reviews.length > 0 && (
+        <section style="margin-top:48px">
+          <h2>{t('Ce spun clienții', 'What customers say')}{count > 0 && <span class="muted"> · <span class="rv-stars">{stars(average)}</span> {count}</span>}</h2>
+          <div class="rv-reviews">
+            {reviews.map((r) => (
+              <figure class="rv-review">
+                <span class="rv-stars" aria-label={t(`${r.rating} din 5`, `${r.rating} out of 5`)}>{stars(r.rating)}</span>
+                {r.title && <b>{r.title}</b>}
+                {r.body && <blockquote>{r.body}</blockquote>}
+                {r.author && <figcaption class="rv-muted">{r.author}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+    </article>
+  </Base>
+) : <NotFound />}

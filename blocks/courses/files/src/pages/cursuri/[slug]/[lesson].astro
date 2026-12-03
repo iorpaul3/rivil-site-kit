@@ -1,0 +1,74 @@
+---
+import Base from '@/layouts/Base.astro'
+import CourseOutline from '@/components/rivil/CourseOutline.astro'
+import LessonPlayer from '@/components/rivil/LessonPlayer'
+import Quiz from '@/components/rivil/Quiz'
+import { lang, lp, t } from '@/lib/rivil'
+import { courses, UUID } from '@/lib/courses'
+import '@/styles/rivil-courses.css'
+
+/**
+ * O lecție: video, text, materiale, quiz și progresul. Fără acces (curs necumpărat, lecție închisă), pagina spune cum ajungi la ea.
+ * ERP-ul răspunde la fel pentru o lecție care nu există și pentru una la care nu ai acces.
+ */
+const session = courses.session(Astro.cookies)
+const id = Astro.params.lesson ?? ''
+const slug = Astro.params.slug ?? ''
+const [lesson, course] = await Promise.all([UUID.test(id) ? courses.lesson(id, session) : null, courses.courseBySlug(slug, session)])
+Astro.response.headers.set('Cache-Control', 'no-store')
+const inCourse = course?.lessons.some((l) => l.id === id)
+if (!lesson || !inCourse) Astro.response.status = course && inCourse ? 403 : 404
+const open = course?.lessons.filter((l) => !l.locked) ?? []
+const at = open.findIndex((l) => l.id === id)
+const href = (l?: { id: string }) => (l ? lp(`/cursuri/${slug}/${l.id}`) : null)
+const size = (b: number) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`)
+---
+<Base title={lesson?.title ?? t('Lecția nu e disponibilă', 'Lesson not available')} noindex>
+  <section class="wrap">
+    {course && <p class="muted"><a href={lp(`/cursuri/${course.slug}`)}>{course.title}</a></p>}
+    {lesson && course && inCourse ? (
+      <div class="lesson">
+        <aside class="rv-card"><CourseOutline course={course} current={id} /></aside>
+        <article class="rv">
+          <h1 style="margin:0">{lesson.title}</h1>
+          {lesson.access === 'preview' && (
+            <p class="lesson-note">
+              {session ? t('Lecție liberă: o vezi fără să ai cursul, iar progresul nu se salvează. ', 'Free lesson: you are watching without owning the course, and progress is not saved. ') : t('Lecție liberă: o vezi ca vizitator, iar progresul nu se salvează. ', 'Free lesson: you are watching as a visitor, and progress is not saved. ')}
+              <a href={lp(`/cursuri/${course.slug}`)}>{t('Vezi tot cursul', 'See the whole course')}</a>
+            </p>
+          )}
+          <LessonPlayer
+            client:load
+            completed={lesson.completed}
+            hasQuiz={Boolean(lesson.quiz)}
+            hasVideo={Boolean(lesson.video)}
+            lang={lang()}
+            lessonId={lesson.id}
+            nextHref={href(open[at + 1])}
+            position={lesson.position_seconds}
+            prevHref={at > 0 ? href(open[at - 1]) : null}
+            tracked={lesson.access === 'enrolled'}
+          />
+          {lesson.body && <div class="prose" set:html={lesson.body} />}
+          {lesson.quiz && <Quiz client:load enrolled={lesson.access === 'enrolled'} lang={lang()} lessonId={lesson.id} state={lesson.quiz} />}
+          {lesson.access === 'enrolled' && lesson.attachments && lesson.attachments.length > 0 && (
+            <section>
+              <h2>{t('Materiale de descărcat', 'Downloads')}</h2>
+              <ul class="files">
+                {lesson.attachments.map((f) => (
+                  <li><a href={`/api/rivil-courses/account/lessons/${lesson.id}/files/${f.id}`} download data-nolang><b>{f.name}</b><small class="muted">{size(f.size_bytes)}</small></a></li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>
+      </div>
+    ) : (
+      <div class="rv-done">
+        <h3>{course && inCourse ? t('Lecția face parte din curs', 'This lesson is part of the course') : t('Lecția nu există', 'Lesson not found')}</h3>
+        <p class="muted">{course && inCourse ? (session ? t('Adaugă sau cumpără cursul ca să o deschizi.', 'Add or buy the course to open it.') : t('Intră în cont, apoi adaugă sau cumpără cursul.', 'Sign in, then add or buy the course.')) : t('Poate a fost mutată sau scoasă.', 'It may have been moved or removed.')}</p>
+        <p><a class="btn" href={course ? lp(`/cursuri/${course.slug}`) : lp('/cursuri')}>{course ? t('Mergi la curs', 'Go to the course') : t('Vezi cursurile', 'See the courses')}</a></p>
+      </div>
+    )}
+  </section>
+</Base>

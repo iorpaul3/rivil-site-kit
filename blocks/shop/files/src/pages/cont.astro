@@ -1,0 +1,62 @@
+---
+import Base from '@/layouts/Base.astro'
+import ShopAccount, { SignOut } from '@/components/rivil/ShopAccount'
+import ShopBar from '@/components/rivil/ShopBar.astro'
+import { lang, lp, t } from '@/lib/rivil'
+import { money, orderState, store } from '@/lib/shop'
+
+/** Contul clientului: comenzile cu starea lor și adresele; fără sesiune, intrarea și contul nou. */
+const acc = await store.account(Astro.cookies)
+Astro.response.headers.set('Cache-Control', 'no-store')
+const date = (d: string) => new Date(d).toLocaleDateString(lang() === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+---
+<Base title={t('Contul meu', 'My account')} noindex>
+  <ShopBar />
+  <section class="wrap">
+    {acc ? (
+      <div class="rv">
+        <div class="rv-actions">
+          <h1 style="margin:0">{t('Bună', 'Hi')}, {String(acc.me.name ?? acc.me.email).split(' ')[0]}</h1>
+          <SignOut client:load lang={lang()} />
+        </div>
+        <div class="account">
+          <section class="rv">
+            <h2 style="margin:0">{t('Comenzile mele', 'My orders')}</h2>
+            {acc.orders.length ? (
+              <ul class="orders">
+                {acc.orders.map((o) => (
+                  <li>
+                    <span><b>{o.number}</b><small>{date(o.created_at)}</small></span>
+                    <span class="muted">{orderState(o)}</span>
+                    <b>{money(Number(o.total), o.currency)}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="muted">{t('Încă nu ai comenzi. ', 'No orders yet. ')}<a href={lp('/magazin')}>{t('Vezi produsele', 'See the products')}</a></p>
+            )}
+          </section>
+          <aside class="rv-card">
+            <h3>{t('Datele mele', 'My details')}</h3>
+            <dl class="facts">
+              <dt>{t('Nume', 'Name')}</dt><dd>{acc.me.name}</dd>
+              <dt>Email</dt><dd>{acc.me.email}</dd>
+              {acc.me.phone && <><dt>{t('Telefon', 'Phone')}</dt><dd>{acc.me.phone}</dd></>}
+            </dl>
+            {acc.addresses.length > 0 && (
+              <>
+                <h3>{t('Adrese de livrare', 'Delivery addresses')}</h3>
+                {acc.addresses.map((a) => <p class="muted" style="margin:0">{[a.address?.street, a.address?.city, a.address?.county].filter(Boolean).join(', ')}</p>)}
+              </>
+            )}
+          </aside>
+        </div>
+      </div>
+    ) : (
+      <>
+        <h1>{t('Contul meu', 'My account')}</h1>
+        <ShopAccount client:load lang={lang()} />
+      </>
+    )}
+  </section>
+</Base>

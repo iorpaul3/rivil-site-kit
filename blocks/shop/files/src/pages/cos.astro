@@ -1,0 +1,17 @@
+---
+import Base from '@/layouts/Base.astro'
+import CartView from '@/components/rivil/CartView'
+import ShopBar from '@/components/rivil/ShopBar.astro'
+import { lang, lp, t } from '@/lib/rivil'
+import { store } from '@/lib/shop'
+
+const cart = await store.cart(Astro.cookies)
+Astro.response.headers.set('Cache-Control', 'no-store')
+---
+<Base title={t('Coșul meu', 'My cart')} noindex>
+  <ShopBar />
+  <section class="wrap">
+    <h1>{t('Coșul meu', 'My cart')}</h1>
+    <CartView client:load checkoutPath={lp('/checkout')} initial={cart} lang={lang()} productPath={lp('/magazin')} shopPath={lp('/magazin')} />
+  </section>
+</Base>

@@ -1,0 +1,43 @@
+---
+import Base from '@/layouts/Base.astro'
+import ShopBar from '@/components/rivil/ShopBar.astro'
+import { lp, t } from '@/lib/rivil'
+import { money, orderState, shop } from '@/lib/shop'
+
+/** După comandă (și după plata cu cardul): numărul, starea și ce s-a comandat, din linkul cu token primit de la ERP. */
+const token = Astro.url.searchParams.get('token') ?? ''
+const number = Astro.url.searchParams.get('number') ?? ''
+const o: any = token ? await shop.trackOrder({ token }).catch(() => null) : null
+Astro.response.headers.set('Cache-Control', 'no-store')
+const transfer = o?.payment_method === 'transfer'
+---
+<Base title={t('Comanda ta', 'Your order')} noindex>
+  <ShopBar />
+  <section class="wrap entry">
+    {o ? (
+      <div class="rv">
+        <div class="rv-done">
+          <h3>{t(`Mulțumim! Comanda ${o.number} a ajuns la noi.`, `Thank you! Order ${o.number} has reached us.`)}</h3>
+          <p class="muted">{t('Primești pe email confirmarea și, când pleacă, numărul de urmărire.', 'You will get a confirmation email and, once it ships, the tracking number.')}</p>
+          <p><b>{orderState(o)}</b></p>
+        </div>
+        <ul class="lines">
+          {(o.lines ?? []).map((l: any) => (
+            <li class="rv-actions"><span>{l.qty} x {l.name}</span><b>{money(l.line_total, o.currency)}</b></li>
+          ))}
+        </ul>
+        <div class="totals">
+          <div class="grand"><span>Total</span><span>{money(o.totals?.total, o.currency)}</span></div>
+        </div>
+        {transfer && <p class="muted">{t('Datele pentru transfer sunt în emailul de confirmare. Trimitem coletul după ce intră plata.', 'The bank details are in the confirmation email. We ship once the payment arrives.')}</p>}
+        <p><a class="btn" href={lp('/magazin')}>{t('Înapoi la magazin', 'Back to the shop')}</a></p>
+      </div>
+    ) : (
+      <div class="rv-done">
+        <h3>{number ? t(`Comanda ${number}`, `Order ${number}`) : t('Comanda ta', 'Your order')}</h3>
+        <p class="muted">{t('Detaliile comenzii sunt în emailul de confirmare.', 'Your order details are in the confirmation email.')}</p>
+        <p><a class="btn" href={lp('/magazin')}>{t('Înapoi la magazin', 'Back to the shop')}</a></p>
+      </div>
+    )}
+  </section>
+</Base>

@@ -3,4 +3,6 @@ export { useStay, type StayBooked, type StayRoom, type StayState } from './useSt
 export { useApplication, APPLY_LONG_FIELDS, APPLY_TEXT_FIELDS, CV_ACCEPT, type ApplicationState } from './useApplication.js'
 export { useReview, pickSurvey, type ReviewQuestion, type ReviewState } from './useReview.js'
 export { useEventCheckout, ticketOnSale, ticketState, type EventCheckoutState } from './useEventCheckout.js'
+export { useCart, useCheckout, useShopAccount, checkoutField, shopFetch, CART_EVENT, type CartState, type CheckoutForm, type CheckoutState, type ShopAccountState } from './useShop.js'
+export { useStudentAuth, useCourse, useLessonProgress, useQuiz, coursesFetch, LESSON_DONE_EVENT, type StudentAuthState, type CourseState, type QuizHookState, type QuizQuestion, type QuizResult, type QuizRun } from './useCourses.js'
 export { formText, type FormText } from './texts.js'

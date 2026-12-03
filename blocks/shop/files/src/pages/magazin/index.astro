@@ -1,0 +1,112 @@
+---
+import Base from '@/layouts/Base.astro'
+import ShopBar from '@/components/rivil/ShopBar.astro'
+import { lp, t } from '@/lib/rivil'
+import { money, shop, struck, type Price } from '@/lib/shop'
+import '@/styles/rivil-shop.css'
+
+/**
+ * Catalogul: categorii (cu subcategorii), căutare în nume, doar în stoc, sortare, 24 pe pagină.
+ * Filtrele stau în adresă (`?c=&q=&stoc=1&sort=&p=`), ca o listă filtrată să se poată trimite cuiva.
+ */
+const PER_PAGE = 24
+const sp = Astro.url.searchParams
+const c = sp.get('c') ?? ''
+const q = (sp.get('q') ?? '').trim().slice(0, 80)
+const inStock = sp.get('stoc') === '1'
+const sort = sp.get('sort') ?? ''
+
+const [list, cols] = await Promise.all([shop.allProducts(c ? { collection: c } : {}).catch(() => ({ items: [] })), shop.collections().catch(() => ({ items: [] }))])
+const collections = cols.items as Array<{ slug: string; name: string; parent_slug: string | null; product_count: number }>
+const current = collections.find((x) => x.slug === c)
+const parent = current?.parent_slug ?? current?.slug
+const tops = collections.filter((x) => !x.parent_slug && x.product_count > 0)
+const subs = parent ? collections.filter((x) => x.parent_slug === parent && x.product_count > 0) : []
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+let items = list.items as Array<{ slug: string; title: string; price: Price; in_stock: boolean; image_url: string | null; has_variants: boolean }>
+if (q) items = items.filter((p) => fold(p.title).includes(fold(q)))
+if (inStock) items = items.filter((p) => p.in_stock)
+const amount = (p: (typeof items)[number]) => p.price?.amount ?? Infinity
+if (sort === 'pret') items = [...items].sort((a, b) => amount(a) - amount(b))
+if (sort === 'pret-desc') items = [...items].sort((a, b) => (b.price?.amount ?? -1) - (a.price?.amount ?? -1))
+if (sort === 'reduceri') items = items.filter((p) => struck(p.price))
+
+const pages = Math.max(1, Math.ceil(items.length / PER_PAGE))
+const page = Math.min(pages, Math.max(1, Number(sp.get('p')) || 1))
+const shown = items.slice((page - 1) * PER_PAGE, page * PER_PAGE)
+
+/** Adresa listei cu un filtru schimbat; schimbarea unui filtru întoarce la prima pagină. */
+const href = (patch: Record<string, string | null>) => {
+  const next = new URLSearchParams(sp)
+  next.delete('p')
+  for (const [k, v] of Object.entries(patch)) (v ? next.set(k, v) : next.delete(k))
+  const s = next.toString()
+  return lp(`/magazin${s ? `?${s}` : ''}`)
+}
+const sorts = [['', t('Recomandate', 'Featured')], ['pret', t('Preț crescător', 'Price, low to high')], ['pret-desc', t('Preț descrescător', 'Price, high to low')], ['reduceri', t('Doar reduceri', 'On sale')]]
+const title = current?.name ?? t('Magazin', 'Shop')
+---
+<Base title={title}>
+  <ShopBar />
+  <section class="wrap">
+    <h1>{title}</h1>
+    <div class="shop-filters">
+      <ul class="chips" aria-label={t('Categorii', 'Categories')}>
+        <li><a href={href({ c: null })} aria-current={!c ? 'true' : undefined}>{t('Toate', 'All')}</a></li>
+        {tops.map((x) => <li><a href={href({ c: x.slug })} aria-current={x.slug === parent ? 'true' : undefined}>{x.name}</a></li>)}
+      </ul>
+      {subs.length > 0 && (
+        <ul class="chips sub" aria-label={t('Subcategorii', 'Subcategories')}>
+          {subs.map((x) => <li><a href={href({ c: x.slug })} aria-current={x.slug === c ? 'true' : undefined}>{x.name}</a></li>)}
+        </ul>
+      )}
+      <form method="get" action={lp('/magazin')} role="search">
+        {c && <input type="hidden" name="c" value={c} />}
+        {sort && <input type="hidden" name="sort" value={sort} />}
+        {inStock && <input type="hidden" name="stoc" value="1" />}
+        <input type="search" name="q" value={q} placeholder={t('Caută un produs', 'Search products')} aria-label={t('Caută un produs', 'Search products')} />
+        <button class="btn" type="submit">{t('Caută', 'Search')}</button>
+      </form>
+      <div class="shop-meta">
+        <span>{items.length === 1 ? t('1 produs', '1 product') : t(`${items.length} produse`, `${items.length} products`)}</span>
+        <ul class="chips sub" aria-label={t('Ordine', 'Sort')}>
+          {sorts.map(([k, label]) => <li><a href={href({ sort: k })} aria-current={sort === k ? 'true' : undefined}>{label}</a></li>)}
+          <li><a href={href({ stoc: inStock ? null : '1' })} aria-current={inStock ? 'true' : undefined}>{t('Doar în stoc', 'In stock only')}</a></li>
+          {(q || inStock || sort) && <li><a href={lp(`/magazin${c ? `?c=${encodeURIComponent(c)}` : ''}`)}>{t('Resetează', 'Reset')}</a></li>}
+        </ul>
+      </div>
+    </div>
+
+    {shown.length ? (
+      <div class="products">
+        {shown.map((p) => {
+          const ref = struck(p.price)
+          return (
+            <a class="product-card" href={lp(`/magazin/${p.slug}`)}>
+              {p.image_url ? <img alt="" loading="lazy" src={p.image_url} /> : <span class="no-img" />}
+              <h2>{p.title}</h2>
+              {p.price?.amount != null ? (
+                <p class="price">
+                  <b>{p.has_variants ? t('de la ', 'from ') : ''}{money(p.price.amount, p.price.currency)}</b>
+                  {ref && <s>{money(ref, p.price.currency)}</s>}
+                </p>
+              ) : <p class="price"><b>{t('Preț la cerere', 'Price on request')}</b></p>}
+              {!p.in_stock && <span class="soldout">{t('Stoc epuizat', 'Out of stock')}</span>}
+            </a>
+          )
+        })}
+      </div>
+    ) : (
+      <p class="empty muted">{q ? t('Niciun produs nu se potrivește căutării.', 'No product matches your search.') : t('Nu sunt produse aici încă.', 'There are no products here yet.')}</p>
+    )}
+
+    {pages > 1 && (
+      <nav class="pager" aria-label={t('Pagini', 'Pages')}>
+        {page > 1 && <a href={href({ p: String(page - 1) })}>{t('Înapoi', 'Previous')}</a>}
+        <span class="muted">{t(`Pagina ${page} din ${pages}`, `Page ${page} of ${pages}`)}</span>
+        {page < pages && <a href={href({ p: String(page + 1) })}>{t('Înainte', 'Next')}</a>}
+      </nav>
+    )}
+  </section>
+</Base>

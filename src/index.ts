@@ -1,5 +1,7 @@
 export { createSiteClient, apiError, fieldErrors, RivilApiError, type SiteClient, type SiteClientOptions, type RequestOptions } from './client.js'
 export { createShopApi, prefixPath, type ShopApi, type ShopApiOptions, type ShopChanged, type ShopData, type ShopList } from './shop.js'
+export { shopSite, cartView, type Cart, type CartLine, type ShippingQuote, type ShopSite, type ShopSiteOptions } from './shopSite.js'
+export { createCoursesApi, coursesProxy, courseMedia, COURSE_ROUTES, type CatalogCourse, type Course, type CourseLesson, type CourseOrder, type CourseQuote, type CoursesApi, type LessonContent, type MyCourse, type QuizState, type Student } from './courses.js'
 export { accountGet, accountProxy, accountRequest, AUTH_ROUTES, type AccountProxyOptions, type AccountRoute, type CookieJar, type ProxyContext } from './account.js'
 export { createContentApi, entryPath, matchPattern, resolvePath, type ContentType, type Entry, type Img, type MenuItem, type SitemapItem, type Term } from './content.js'
 export { createI18n, type I18nOptions } from './i18n.js'

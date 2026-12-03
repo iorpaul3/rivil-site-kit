@@ -1,0 +1,7 @@
+{
+  "title": "Online courses: catalog, course page, lessons with video and quiz, student progress",
+  "requires": ["ui"],
+  "scope": "site:account",
+  "pages": ["/cursuri", "/cursant"],
+  "segments": { "en": { "cursuri": "courses", "cursant": "student" } }
+}

@@ -3,7 +3,9 @@
 The client for the Rivil site API (`/api/site/v1`), for Astro sites (or any Node server) built on top of Rivil ERP.
 It runs on the server only: the site key never reaches the browser.
 
-[Rivil](https://rivil.app) · [Documentation](https://docs.rivil.app/en/start/starter/) · [Starter](https://github.com/iorpaul3/rivil-site-template)
+[Rivil](https://rivil.app) · [Documentation](https://docs.rivil.app/) · [Start with an AI assistant](https://docs.rivil.app/start/asistent-ai/) · [Starter](https://github.com/iorpaul3/rivil-site-template)
+
+AI assistants: https://docs.rivil.app/llms-full.txt is the source of truth for routes and fields.
 
 ```ts
 import { createContentApi, createSiteClient } from '@rivil-solutions/site-kit'
@@ -24,7 +26,7 @@ To start a new site, use the starter: [rivil-site-template](https://github.com/i
 - `createModulesApi`: public reads of the modules (booking, careers, reviews, events) for server-rendered pages.
 - `siteProxy` + `MODULE_ROUTES`: the browser calls `/api/rivil/<module>/...` on the site, and the site calls the ERP with the key. Only visitor actions get through.
 - `@rivil-solutions/site-kit/web`: what also runs in the browser (`rivilFetch`, `SiteError`, money, days, consents, `bookingPlan`).
-- `@rivil-solutions/site-kit/react`: the logic of the module forms, with no styling (`useBooking`, `useStay`, `useApplication`, `useReview`, `useEventCheckout`).
+- `@rivil-solutions/site-kit/react`: the logic of the module forms, with no styling (`useBooking`, `useStay`, `useApplication`, `useReview`, `useEventCheckout`, `useCart`, `useCheckout`, `useShopAccount`, `useStudentAuth`, `useCourse`, `useLessonProgress`, `useQuiz`).
 - `rivilWebhookHandler` / `verifyRivilSignature`: signed webhooks (`X-Rivil-Signature`).
 - `visitorIp` + the `X-Rivil-Client-IP` header: ERP rate limits apply per visitor, not per site.
 - `createI18n`: the language from the URL prefix (`/en/...`), `t()`, `lp()`, translated segments, prefixed internal links.
@@ -33,6 +35,8 @@ To start a new site, use the starter: [rivil-site-template](https://github.com/i
 - `consentScriptUrl`: the Rivil Consent banner.
 - `createShopApi`: the shop (catalog, cart, shipping, checkout, customer account, gift cards, returns), with the language in the URL, `purgeChanged` for the `shop.changed` webhook and `warmProducts()` to load the whole catalog into memory at startup.
 - `accountProxy` + `AUTH_ROUTES`: the customer account (portal) through the site, with the session in an httpOnly cookie and only the allowed routes.
+- `shopSite`: the shop seen from the browser (cart in a cookie, discount code, shipping quote, checkout, customer account), behind one site route, with the free-shipping threshold computed in `cartView`.
+- `createCoursesApi`, `coursesProxy` + `courseMedia`: online courses through the customer account (catalog, course, lesson, progress, quiz, purchase), with lesson video and files streamed through the site.
 - The `rivil` CLI: copies module pages and starting themes into a site (see below).
 
 ## Modules on a site
@@ -45,7 +49,7 @@ npx rivil theme cabana
 
 `rivil add` copies the module's pages and styled components into the site. From then on they belong to the site and can be changed freely. The logic (free slots, holds, validation, submitting) stays in this package and is updated with it. The command also prints the scopes the site key needs and the English URL segments to add to `site.config.ts`.
 
-Modules: `booking`, `stay`, `careers`, `reviews`, `events`, `newsletter`. Themes: `aer`, `cabana`, `curte`, `lumen`, `miez`, `solvar`.
+Modules: `booking`, `stay`, `careers`, `reviews`, `events`, `newsletter`, `shop`, `courses`. Themes: `aer`, `cabana`, `curte`, `lumen`, `miez`, `solvar`.
 
 The components call the site, never the ERP directly, through this route:
 
@@ -70,6 +74,8 @@ export const shop = createShopApi(client, { lang: () => i18n.lang() })
 // at startup, once per language: await shop.warmProducts()
 // shop.changed webhook: shop.purgeChanged(event.data.object)
 ```
+
+`rivil add shop` (key scope `site:shop`) adds the catalog with categories, filters and sorting, the product page with variants, stock and the struck price, the cart, the checkout, the order page and the customer account. `rivil add courses` (scope `site:account`, a key of the customer portal) adds the course catalog, the course page, the lessons with video, files and quiz, and the student account.
 
 ## Customer account
 

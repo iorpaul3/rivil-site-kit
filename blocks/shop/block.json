@@ -1,0 +1,7 @@
+{
+  "title": "Online shop: catalog with filters, product page, cart, checkout, customer account",
+  "requires": ["ui"],
+  "scope": "site:shop",
+  "pages": ["/magazin", "/cos", "/checkout", "/comanda", "/cont"],
+  "segments": { "en": { "magazin": "shop", "cos": "cart", "comanda": "order", "cont": "account" } }
+}
