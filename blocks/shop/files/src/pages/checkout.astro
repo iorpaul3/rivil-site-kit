@@ -29,10 +29,10 @@ const prefill = acc
     <Checkout
       client:load
       cart={cart}
-      counties={geo.items}
+      counties={geo?.items ?? []}
       lang={lang()}
       marketingLabel={ch?.settings?.marketing_consent_label ?? null}
-      payments={pay.items}
+      payments={pay?.items ?? []}
       prefill={prefill}
       termsPath={lp(TERMS_PATH)}
     />

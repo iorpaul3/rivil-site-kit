@@ -17,7 +17,7 @@ const inStock = sp.get('stoc') === '1'
 const sort = sp.get('sort') ?? ''
 
 const [list, cols] = await Promise.all([shop.allProducts(c ? { collection: c } : {}).catch(() => ({ items: [] })), shop.collections().catch(() => ({ items: [] }))])
-const collections = cols.items as Array<{ slug: string; name: string; parent_slug: string | null; product_count: number }>
+const collections = (cols?.items ?? []) as Array<{ slug: string; name: string; parent_slug: string | null; product_count: number }>
 const current = collections.find((x) => x.slug === c)
 const parent = current?.parent_slug ?? current?.slug
 const tops = collections.filter((x) => !x.parent_slug && x.product_count > 0)

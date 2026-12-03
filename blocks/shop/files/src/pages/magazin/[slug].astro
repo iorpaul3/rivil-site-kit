@@ -1,7 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro'
 import NotFound from '@/components/NotFound.astro'
-import ProductView from '@/components/rivil/ProductView'
+import ProductView, { type ProductData } from '@/components/rivil/ProductView'
 import ShopBar from '@/components/rivil/ShopBar.astro'
 import { lang, lp, t } from '@/lib/rivil'
 import { shop } from '@/lib/shop'
@@ -22,7 +22,7 @@ const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆
     <ShopBar />
     <article class="wrap">
       <p class="muted"><a href={lp('/magazin')}>{t('Magazin', 'Shop')}</a>{p.collections?.[0] && <> / <a href={lp(`/magazin?c=${encodeURIComponent(p.collections[0].slug)}`)}>{p.collections[0].name}</a></>}</p>
-      <ProductView client:load cartPath={lp('/cos')} lang={lang()} product={p} />
+      <ProductView client:load cartPath={lp('/cos')} lang={lang()} product={p as unknown as ProductData} />
       <div class="product" style="margin-top:48px">
         <div>
           {p.description && <div class="prose" set:html={p.description} />}
