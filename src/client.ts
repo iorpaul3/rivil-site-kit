@@ -172,6 +172,13 @@ export function createSiteClient(o: SiteClientOptions) {
     for (const path of [...memo.keys()]) if (match(path)) memo.delete(path)
   }
 
+  /**
+   * Pune în memorie o valoare deja primită pe altă cale (de exemplu o fișă de produs dintr-o listă cu fișe complete), ca prima citire a ei
+   * să nu mai întrebe ERP-ul. Se reîmprospătează ca orice citire.
+   */
+  function seed(path: string, value: unknown): void {
+    memo.set(path, { at: Date.now(), v: value })
+  }
   /** Golește memoria de tot (pentru teste sau o schimbare de cheie). */
   function clear(): void {
     memo.clear()
@@ -186,5 +193,5 @@ export function createSiteClient(o: SiteClientOptions) {
     return `${origin}/api/img/${tenant}/${id}${size ? `?size=${size}` : ''}`
   }
 
-  return { origin, base, request, call, get, purge, forget, clear, imageUrl }
+  return { origin, base, request, call, get, seed, purge, forget, clear, imageUrl }
 }

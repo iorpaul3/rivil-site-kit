@@ -1,4 +1,4 @@
-import type { RequestOptions, SiteClient } from './client.js'
+import { RivilApiError, type RequestOptions, type SiteClient } from './client.js'
 
 /** Un obiect din API-ul magazinului; forma exactă e în documentația API-ului de site. */
 export type ShopData = Record<string, any>
@@ -155,6 +155,25 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
     requestReturn: (body: unknown) => send('/returns', json(body)),
 
     /**
+     * Încarcă în memorie tot catalogul, fișă cu fișă, împreună cu recenziile (50 de produse pe cerere, una după alta), ca primul
+     * vizitator al unei fișe să nu aștepte ERP-ul. Cât ERP-ul e ocupat (429 sau eroare de server), așteaptă și reia.
+     */
+    async warmProducts(): Promise<number> {
+      let cursor: string | undefined
+      let count = 0
+      do {
+        const r = await patient(() => send<{ items: Array<{ product: ShopData; reviews: unknown }>; next_cursor?: string | null }>(`/product-details${query({ limit: 50, cursor })}`))
+        for (const { product, reviews } of r?.items ?? []) {
+          client.seed(p(`/products/${enc(product.slug)}`), product)
+          client.seed(p(`/products/${enc(product.slug)}/reviews`), reviews)
+          count++
+        }
+        cursor = r?.next_cursor ?? undefined
+      } while (cursor)
+      return count
+    },
+
+    /**
      * Webhook-ul `shop.changed`: reîmprospătează în fundal doar ce s-a schimbat. Cu `product_ids`, intrările care conțin acele produse
      * (fișa, listele, colecțiile); cu `prefixes`, părțile din vitrină numite de ERP (`page:`, `menus`, `redirects`...); fără ele, tot magazinul.
      */
@@ -173,6 +192,19 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
         return ids.some((id) => s.includes(id))
       })
     },
+  }
+}
+
+/** Reia o cerere cât ERP-ul răspunde că e ocupat (429) sau cade (5xx), cu pauza cerută de el. */
+async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
+  for (;;) {
+    try {
+      return await fn()
+    } catch (e) {
+      if (--tries <= 0 || !(e instanceof RivilApiError) || e.status < 429) throw e
+      const wait = (e.details as { retry_after_sec?: number } | undefined)?.retry_after_sec ?? 5
+      await new Promise((r) => setTimeout(r, wait * 1000))
+    }
   }
 }
 

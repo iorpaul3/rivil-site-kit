@@ -34,6 +34,22 @@ describe('createShopApi', () => {
     expect(calls.map((c) => c.path)).toEqual(['/shop/collections', '/shop/collections?lang=en', '/shop/products?collection=noutati&limit=8&lang=en'])
   })
 
+  it('warmProducts pune fișele și recenziile în memorie, pe pagini, în limba cererii', async () => {
+    const { shop, calls } = setup(
+      (c) =>
+        c.path.startsWith('/shop/product-details')
+          ? c.path.includes('cursor=n')
+            ? { items: [{ product: { slug: 'b' }, reviews: { items: [] } }], next_cursor: null }
+            : { items: [{ product: { slug: 'a', name: 'A' }, reviews: { items: [{ rating: 5 }] } }], next_cursor: 'n' }
+          : { wrong: true },
+      () => 'en',
+    )
+    expect(await shop.warmProducts()).toBe(2)
+    expect(await shop.product('a')).toEqual({ slug: 'a', name: 'A' })
+    expect(await shop.productReviews('a')).toEqual({ items: [{ rating: 5 }] })
+    expect(calls.map((c) => c.path)).toEqual(['/shop/product-details?limit=50&lang=en', '/shop/product-details?limit=50&cursor=n&lang=en'])
+  })
+
   it('allProducts urmează cursorul', async () => {
     const { shop, calls } = setup((c) => (c.path.includes('cursor=x') ? { items: [{ id: 2 }], next_cursor: null } : { items: [{ id: 1 }], next_cursor: 'x' }))
     expect((await shop.allProducts()).items).toEqual([{ id: 1 }, { id: 2 }])

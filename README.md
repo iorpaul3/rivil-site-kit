@@ -3,6 +3,8 @@
 The client for the Rivil site API (`/api/site/v1`), for Astro sites (or any Node server) built on top of Rivil ERP.
 It runs on the server only: the site key never reaches the browser.
 
+[Rivil](https://rivil.app) · [Documentation](https://docs.rivil.app/en/start/starter/) · [Starter](https://github.com/iorpaul3/rivil-site-template)
+
 ```ts
 import { createContentApi, createSiteClient } from '@rivil-solutions/site-kit'
 
@@ -29,7 +31,7 @@ To start a new site, use the starter: [rivil-site-template](https://github.com/i
 - `imageAt`, `imageWidths` and `@rivil-solutions/site-kit/astro-image`: Gallery images at the right width, with no processing on the server.
 - `sitemapXml`, `robotsTxt`, `matchRedirect`: SEO and the redirects set in the ERP.
 - `consentScriptUrl`: the Rivil Consent banner.
-- `createShopApi`: the shop (catalog, cart, shipping, checkout, customer account, gift cards, returns), with the language in the URL and `purgeChanged` for the `shop.changed` webhook.
+- `createShopApi`: the shop (catalog, cart, shipping, checkout, customer account, gift cards, returns), with the language in the URL, `purgeChanged` for the `shop.changed` webhook and `warmProducts()` to load the whole catalog into memory at startup.
 - `accountProxy` + `AUTH_ROUTES`: the customer account (portal) through the site, with the session in an httpOnly cookie and only the allowed routes.
 - The `rivil` CLI: copies module pages and starting themes into a site (see below).
 
@@ -65,6 +67,7 @@ import { createShopApi, createSiteClient } from '@rivil-solutions/site-kit'
 const client = createSiteClient({ url: process.env.ERP_URL!, key: process.env.SHOP_CHANNEL_KEY!, visitorIp: () => ipStore.getStore() })
 export const shop = createShopApi(client, { lang: () => i18n.lang() })
 
+// at startup, once per language: await shop.warmProducts()
 // shop.changed webhook: shop.purgeChanged(event.data.object)
 ```
 
