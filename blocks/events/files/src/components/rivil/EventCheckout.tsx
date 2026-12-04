@@ -4,7 +4,6 @@ import { money } from '@rivil-solutions/site-kit/web'
 
 import { Button, Done, Field, Message, T } from './ui'
 
-/** Biletele unui eveniment: alegere, cupon, datele cumpărătorului; plata o face procesatorul firmei, apoi omul ajunge la pagina comenzii. */
 export default function EventCheckout({ event, lang, orderPath, access, invite }: { event: EventDetail; lang: string; orderPath: string; access?: string; invite?: string }) {
   const t = T(lang)
   const c = useEventCheckout({ event, lang, successPath: orderPath, access, invite })

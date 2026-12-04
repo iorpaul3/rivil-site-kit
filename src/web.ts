@@ -1,7 +1,4 @@
-/**
- * Partea care merge și în browser: cererile prin proxy-ul site-ului (`/api/rivil/...`) și funcțiile pure folosite de formulare.
- * Fără cheie și fără module Node.
- */
+/** Browser-safe part: requests through the site proxy and pure form helpers. No key, no Node modules. */
 
 export class SiteError extends Error {
   constructor(
@@ -17,7 +14,6 @@ export class SiteError extends Error {
 
 export type RivilFetch = <T = unknown>(path: string, init?: { method?: string; json?: unknown; body?: BodyInit; query?: Record<string, string | number | undefined | null> }) => Promise<T>
 
-/** Fabrica pentru `rivilFetch`, cu alt prefix sau alt `fetch` (teste). */
 export function createRivilFetch(base = '/api/rivil', doFetch: typeof fetch = (...a) => fetch(...a)): RivilFetch {
   return async <T>(path: string, init: Parameters<RivilFetch>[1] = {}): Promise<T> => {
     const sp = new URLSearchParams()
@@ -38,13 +34,12 @@ export function createRivilFetch(base = '/api/rivil', doFetch: typeof fetch = (.
   }
 }
 
-/** Cerere spre ERP prin proxy-ul site-ului; aruncă `SiteError` cu mesajul din ERP, în limba companiei. */
+/** Throws `SiteError` with the ERP message, in the company language. */
 export const rivilFetch: RivilFetch = createRivilFetch()
 
-/** Mesajul unei erori, pentru om. */
 export const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
-/** Textul unui consimțământ, cu linkurile `[text](https://...)` scoase ca bucăți separate (fără HTML de la ERP în pagină). */
+/** Splits `[text](https://...)` links out, so no ERP HTML reaches the page. */
 export function consentParts(text: string): Array<{ text: string; href?: string }> {
   return text
     .split(/(\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g)
@@ -55,22 +50,19 @@ export function consentParts(text: string): Array<{ text: string; href?: string 
     })
 }
 
-/** O valoare lipsă pentru un câmp obligatoriu: gol, `false` sau listă goală. */
 export const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || v === false || (Array.isArray(v) && v.length === 0)
 
-/** Primul câmp obligatoriu necompletat, sau `null`. */
 export function firstMissing<T extends { required?: boolean }>(items: T[], valueOf: (item: T) => unknown): T | null {
   return items.find((i) => i.required && isEmpty(valueOf(i))) ?? null
 }
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
-/** Ziua locală `YYYY-MM-DD` (fără fus orar: e ziua din calendarul omului). */
+/** The visitor's calendar day, no time zone. */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 
-/** Orele libere pe zile, după începutul lor (`2026-12-04T10:30` merge la `2026-12-04`). */
 export function groupByDay<T extends { start: string }>(slots: T[]): Map<string, T[]> {
   const m = new Map<string, T[]>()
   for (const s of slots) m.set(s.start.slice(0, 10), [...(m.get(s.start.slice(0, 10)) ?? []), s])
@@ -83,7 +75,7 @@ export function money(n: number, currency: string, lang: string): string {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-/** Text simplu din ERP (rânduri, liste cu `-` sau `•`) ca HTML sigur: paragrafe și liste, fără nimic din textul original ca HTML. */
+/** Plain ERP text (lines, `-` lists) as safe HTML: nothing from the original is kept as markup. */
 export function textToHtml(raw: unknown): string {
   const out: string[] = []
   let list: string[] = []
@@ -120,10 +112,7 @@ type CatalogLike = {
   flow?: { steps?: Array<{ type: string; enabled?: boolean }> }
 }
 
-/**
- * Pașii programării pentru alegerea de acum, ca în formularul din ERP: locația apare doar când serviciile alese se fac în mai multe locuri,
- * specialistul doar când firma îi arată. Locațiile și specialiștii sunt cei care pot face toate serviciile alese.
- */
+/** Same steps as the ERP form: location only when the services exist in several, specialist only when the company shows them. */
 export function bookingPlan<C extends CatalogLike>(catalog: C, picked: string[], locationId: string) {
   const chosen = catalog.services.filter((s) => picked.includes(s.id)) as C['services']
   const locations = catalog.locations.filter((l) => chosen.every((s) => s.locationIds.includes(l.id))) as C['locations']
@@ -147,3 +136,6 @@ export function bookingPlan<C extends CatalogLike>(catalog: C, picked: string[],
     total: chosen.reduce((n, s) => n + (s.price ?? 0), 0),
   }
 }
+
+// Rivil Analytics, for forms of your own: these run in the browser.
+export { currentAttribution, currentVisitId, withVisit } from './analytics.js'

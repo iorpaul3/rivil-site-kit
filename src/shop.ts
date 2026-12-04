@@ -1,27 +1,22 @@
 import { RivilApiError, type RequestOptions, type SiteClient } from './client.js'
 
-/** Un obiect din API-ul magazinului; forma exactă e în documentația API-ului de site. */
+/** The exact shape is in the site API documentation. */
 export type ShopData = Record<string, any>
 export type ShopList = { items: ShopData[]; next_cursor?: string | null }
 
 export type ShopApiOptions = {
-  /** Limba cererii curente: ERP-ul întoarce textele traduse și prețurile în moneda limbii. */
+  /** The ERP returns texts and prices in this language and its currency. */
   lang?: () => string | null | undefined
-  /** Limba fără parametru în adresă (implicit `ro`). */
   defaultLang?: string
 }
 
-/** Ce trimite ERP-ul în webhook-ul `shop.changed`. */
 export type ShopChanged = { all?: boolean; product_ids?: string[]; prefixes?: string[] }
 
 const enc = encodeURIComponent
 const UUID = /^[0-9a-f-]{36}$/i
 const SESSION = 'X-Shop-Session'
 
-/**
- * Magazinul online (`/api/site/v1/shop`), cu cheia canalului. Citirile de catalog trec prin memoria clientului (separat pe limbă),
- * coșul și cotele de livrare au o memorie scurtă proprie, iar tot ce ține de un cont cere sesiunea clientului (`session`).
- */
+/** Needs the channel key. Catalog reads are cached per language; cart and shipping quotes have their own short cache; account calls need `session`. */
 export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
   const def = o.defaultLang ?? 'ro'
   const withLang = (path: string) => {
@@ -42,15 +37,15 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
     return s ? `?${s}` : ''
   }
 
-  /** Coșul se ține 15 s pe token: pagina de coș și checkout-ul, una după alta, nu întreabă ERP-ul de două ori. Orice schimbare îl înlocuiește. */
+  /** Cart cached 15 s per token, so cart page and checkout do not ask twice. */
   const carts = new Map<string, { at: number; p: Promise<ShopData> }>()
-  /** Cota de livrare ține 60 s pe coș și adresă (ERP-ul o calculează în 1-3 s); orice schimbare în coș o șterge. */
+  /** A shipping quote takes the ERP 1-3 s: cached 60 s per cart and address. */
   const ships = new Map<string, { at: number; p: Promise<ShopData> }>()
   const dropCart = (token: string) => {
     carts.delete(token)
     for (const k of [...ships.keys()]) if (k.startsWith(`${token}|`)) ships.delete(k)
   }
-  /** Mutațiile coșului întorc coșul actualizat: îl păstrăm, iar cotele de livrare se șterg. */
+  /** cart mutations return the new cart: keep it and drop the quotes */
   const mutate = async (token: string, run: () => Promise<ShopData>) => {
     dropCart(token)
     const cart = await run()
@@ -67,9 +62,8 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
     page: (slug: string) => read(`/pages/${enc(slug)}`),
     redirects: () => read<{ items: Array<{ from: string; to: string; status: number }> }>('/redirects'),
 
-    /** O pagină de produse (`collection`, `limit`, `cursor`, filtre). */
     products: (params: Record<string, string | number | undefined> = {}) => read<ShopList>(`/products${query(params)}`),
-    /** Toate produsele unei liste, urmând `next_cursor` (de obicei o singură cerere), ca filtrele și paginarea să lucreze pe tot catalogul. */
+    /** Follows `next_cursor`, so filters and pagination work on the whole catalog. */
     async allProducts(params: Record<string, string | number | undefined> = {}): Promise<ShopList> {
       const items: ShopData[] = []
       let cursor: string | undefined
@@ -86,13 +80,13 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
     recentReviews: (params: { limit?: number; min_rating?: number } = { limit: 12, min_rating: 5 }) => read(`/reviews${query(params)}`),
     collections: () => read<ShopList>('/collections'),
     collection: (slug: string) => read(`/collections/${enc(slug)}`),
-    /** Căutarea nu trece prin memorie: interogările sunt prea variate. */
+    /** not cached: queries vary too much */
     search: (q: string) => send(`/search${query({ q: q.slice(0, 120) })}`),
 
     counties: () => read('/geo/counties'),
     cities: (county: string, q: string) => send(`/geo/cities${query({ county, q, limit: 12 })}`),
     streets: (a: { county: string; city: string; q: string; number?: string }) => send(`/geo/streets${query({ ...a, limit: 8 })}`),
-    /** Verificarea adresei de livrare: un ajutor pentru client, nu un blocaj. */
+    /** A hint for the customer, never a blocker. */
     addressCheck: (a: { county: string; city: string; street: string; number: string; postal_code: string }) => send(`/geo/address-check${query(a)}`),
 
     createCart: (body: unknown = {}) => send('/carts', json(body)),
@@ -120,7 +114,7 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
       pr.catch(() => ships.delete(k))
       return pr
     },
-    /** `idempotencyKey`: același pentru reîncercările aceleiași comenzi (de exemplu un id generat când se deschide checkout-ul). */
+    /** Same value for retries of the same order. */
     checkout(token: string, body: unknown, idempotencyKey: string, session?: string | null) {
       dropCart(token)
       return send(`/carts/${enc(token)}/checkout`, { ...json(body), session, headers: { 'Idempotency-Key': idempotencyKey } })
@@ -155,10 +149,7 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
     requestQuote: (body: unknown) => send('/quote-requests', json(body)),
     requestReturn: (body: unknown) => send('/returns', json(body)),
 
-    /**
-     * Încarcă în memorie tot catalogul, fișă cu fișă, împreună cu recenziile (50 de produse pe cerere, una după alta), ca primul
-     * vizitator al unei fișe să nu aștepte ERP-ul. Cât ERP-ul e ocupat (429 sau eroare de server), așteaptă și reia.
-     */
+    /** Preloads the whole catalog with reviews, 50 products at a time, backing off while the ERP is busy (429 or 5xx). */
     async warmProducts(): Promise<number> {
       let cursor: string | undefined
       let count = 0
@@ -174,10 +165,7 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
       return count
     },
 
-    /**
-     * Webhook-ul `shop.changed`: reîmprospătează în fundal doar ce s-a schimbat. Cu `product_ids`, intrările care conțin acele produse
-     * (fișa, listele, colecțiile); cu `prefixes`, părțile din vitrină numite de ERP (`page:`, `menus`, `redirects`...); fără ele, tot magazinul.
-     */
+    /** On `shop.changed`, refreshes only what changed (`product_ids`, `prefixes`); without them, the whole shop. */
     purgeChanged(e: ShopChanged = {}): void {
       carts.clear()
       ships.clear()
@@ -196,7 +184,7 @@ export function createShopApi(client: SiteClient, o: ShopApiOptions = {}) {
   }
 }
 
-/** Reia o cerere cât ERP-ul răspunde că e ocupat (429) sau cade (5xx), cu pauza cerută de el. */
+/** Retries while the ERP is busy (429) or failing (5xx), waiting as asked. */
 async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
   for (;;) {
     try {
@@ -209,7 +197,6 @@ async function patient<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
   }
 }
 
-/** Prefixul unei chei de vitrină din `shop.changed` -> începutul căii din API: `page:` -> `/shop/pages/`, `menus` -> `/shop/menus`. */
 export const prefixPath = (prefix: string): string => `/shop/${prefix.endsWith(':') ? `${prefix.slice(0, -1)}s/` : prefix}`
 
 export type ShopApi = ReturnType<typeof createShopApi>

@@ -115,7 +115,7 @@ export default defineConfig({ image: { service: { entrypoint: '@rivil-solutions/
 
 Put the script in `<head>`: `<script defer src={analyticsScriptUrl(key)}></script>` (the `ak_...` key is public).
 
-**Which visit an order came from.** `useCart`/`useCheckout`, `useStay`, `useBooking`, `useEventCheckout` and `useCourses` send it on their own, and the shop BFF passes it on with `visitAttribution`. For a form of your own, wrap the body: `JSON.stringify(withVisit(data))`. For other endpoints that take an `attribution` object (account subscriptions), send `attribution: currentAttribution()`.
+**Which visit an order came from.** `useCart`/`useCheckout`, `useStay`, `useBooking`, `useEventCheckout` and `useCourses` send it on their own, and the shop BFF passes it on with `visitAttribution`. For a form of your own, wrap the body: `JSON.stringify(withVisit(data))` (import it from `@rivil-solutions/site-kit/web` in browser code). For other endpoints that take an `attribution` object (account subscriptions), send `attribution: currentAttribution()`.
 
 **Videos.** Add `data-rivil-video={video.id}` to the `<video>` or to the box of a YouTube/Vimeo embed, with the id from the ERP gallery.
 

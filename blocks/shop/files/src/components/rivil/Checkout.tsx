@@ -15,7 +15,6 @@ type Props = {
   marketingLabel?: string | null
 }
 
-/** Comanda: date de livrare, persoană fizică sau firmă, plata din canal, costul livrării pe județ, totalul. */
 export default function Checkout({ cart, lang, payments, counties, prefill, termsPath, marketingLabel }: Props) {
   const t = T(lang)
   const c = useCheckout({ lang, payment: payments.map((p) => p.id), prefill })

@@ -4,7 +4,7 @@ import type { QuizState } from '@rivil-solutions/site-kit'
 import { Button, Message, T } from './ui'
 import '@/styles/rivil-courses.css'
 
-/** Quiz-ul unei lecții: întrebările vin fără răspunsuri, corectarea e pe server, iar trecerea lui termină lecția. */
+/** Answers are checked on the server; passing the quiz completes the lesson. */
 export default function Quiz({ lang, lessonId, state, enrolled }: { lang: string; lessonId: string; state: QuizState; enrolled: boolean }) {
   const t = T(lang)
   const q = useQuiz({ lessonId, state, enrolled })

@@ -4,7 +4,7 @@ import BookingForm from '@/components/rivil/BookingForm'
 import NotFound from '@/components/NotFound.astro'
 import { lang, modules, t } from '@/lib/rivil'
 
-/** Programarea online. `?serviciu=<id>` pornește cu serviciul ales (link de pe pagina serviciului). */
+/** `?serviciu=<id>` starts with that service picked. */
 const catalog = await modules.booking.catalog(lang()).catch(() => null)
 if (!catalog) Astro.response.status = 404
 ---

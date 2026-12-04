@@ -3,38 +3,34 @@ import type { CookieJar } from './account.js'
 import { RivilApiError } from './client.js'
 import type { ShopApi, ShopData } from './shop.js'
 
-/** O linie din coș, cum o arată site-ul. */
 export type CartLine = { id: string; productId: string; slug: string | null; name: string; qty: number; unitPrice: number; lineTotal: number; imageUrl: string | null; available: boolean; issue: string | null }
-/** Coșul vizitatorului: liniile, totalurile și cât mai lipsește până la transport gratuit. */
 export type Cart = {
   lines: CartLine[]
-  /** Numărul de bucăți (suma cantităților). */
+  /** Sum of quantities. */
   count: number
   discountCode: string | null
   discountTotal: number
   total: number
   currency: string
   freeShippingFrom: number | null
-  /** Cât mai trebuie adăugat pentru transport gratuit; 0 când pragul e atins sau nu există. */
+  /** 0 when reached or when there is no threshold. */
   missingForFree: number
 }
-/** Costul livrării pentru o adresă: transportul, taxa de ramburs și dacă e gratuit. */
 export type ShippingQuote = { price: number; codFee: number; free: boolean }
 
 export type ShopSiteOptions = {
   shop: ShopApi
-  /** Adresa publică a site-ului: scrierile vin doar de pe ea, iar plata cu cardul se întoarce aici. */
+  /** Writes are accepted only from it and card payment returns to it. */
   siteUrl: string
-  /** Adresa unei pagini în limba curentă (`lp` din i18n). */
   localize?: (path: string) => string
-  /** Limba curentă: coșul e separat pe limbă, pentru că moneda poate diferi. */
+  /** The cart is per language because the currency may differ. */
   lang?: () => string
   defaultLang?: string
-  /** Pagina de după comandă (primește `?number=&token=`) și pagina de checkout. */
+  /** The after-order page gets `?number=&token=`. */
   pages?: { done?: string; checkout?: string }
-  /** Prefixul cookie-urilor (implicit `rivil_shop`): `<prefix>_cart` și `<prefix>_session`. */
+  /** Cookies are `<prefix>_cart` and `<prefix>_session` (default `rivil_shop`). */
   cookiePrefix?: string
-  /** Contul demo: datele lui nu se schimbă (adrese), dar se poate intra în el. */
+  /** Demo account: can sign in, its data does not change. */
   readonlyEmails?: string[]
 }
 
@@ -46,7 +42,6 @@ const str = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max)
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0)
 const UUID = /^[0-9a-f-]{36}$/i
 
-/** Coșul din ERP în forma folosită de pagini și de `useCart`. */
 export function cartView(cart: ShopData | null, freeFrom: number | null, currency = 'RON'): Cart {
   const lines: CartLine[] = ((cart?.lines ?? []) as ShopData[]).map((l) => ({
     id: String(l.id),
@@ -73,7 +68,6 @@ export function cartView(cart: ShopData | null, freeFrom: number | null, currenc
   }
 }
 
-/** Erorile pe câmp din ERP (`shipping_address.city` -> mesaj). */
 const fieldsOf = (e: unknown): Record<string, string> => {
   const list = e instanceof RivilApiError ? (e.details as { fields?: Array<{ field: string; message: string }> } | undefined)?.fields : undefined
   return Object.fromEntries((list ?? []).map((f) => [f.field, f.message]))
@@ -87,11 +81,7 @@ const failFrom = (e: unknown) => {
 }
 const gone = (e: unknown) => e instanceof RivilApiError && (e.status === 404 || e.code === 'cart_not_found')
 
-/**
- * Magazinul pe site: coșul și sesiunea clientului stau în cookie-uri httpOnly, cheia rămâne pe server.
- * `handle` servește `/api/rivil-shop/<cale>` pentru componentele din browser (`useCart`, `useCheckout`, `useShopAccount`);
- * `cart`, `session` și `account` sunt pentru paginile randate pe server.
- */
+/** Cart and session are httpOnly cookies and the key stays on the server. `handle` serves `/api/rivil-shop/<path>`; the rest is for server-rendered pages. */
 export function shopSite(o: ShopSiteOptions) {
   const site = new URL(o.siteUrl)
   const secure = site.protocol === 'https:'
@@ -115,7 +105,7 @@ export function shopSite(o: ShopSiteOptions) {
   const token = (c: CookieJar) => c.get(cartCookie())?.value || null
   const session = (c: CookieJar) => c.get(sessionCookie)?.value || null
 
-  /** Coșul ERP-ului; un coș expirat se uită. */
+  /** an expired cart is forgotten */
   async function rawCart(c: CookieJar): Promise<ShopData | null> {
     const t = token(c)
     if (!t) return null
@@ -132,7 +122,7 @@ export function shopSite(o: ShopSiteOptions) {
     return cartView(raw, free, ch?.currency)
   }
 
-  /** Clientul logat cu comenzile și adresele lui; `null` fără sesiune validă. */
+  /** `null` without a valid session. */
   async function account(c: CookieJar) {
     const s = session(c)
     if (!s) return null
@@ -144,7 +134,7 @@ export function shopSite(o: ShopSiteOptions) {
     return { me, orders: (orders?.items ?? []) as ShopData[], addresses: (addresses?.items ?? []) as ShopData[] }
   }
 
-  /** Rulează o schimbare pe coș; dacă a expirat, face unul nou o singură dată. */
+  /** if the cart expired, create a new one once */
   async function onCart(c: CookieJar, run: (t: string) => Promise<ShopData>): Promise<ShopData> {
     const fresh = async () => {
       const created = await o.shop.createCart({})
@@ -203,7 +193,7 @@ export function shopSite(o: ShopSiteOptions) {
     const url = new URL(request.url)
     let body: Record<string, unknown> = {}
     if (m !== 'GET') {
-      // scrierile vin doar de pe site și doar ca JSON: un formular străin nu poate trimite JSON fără CORS
+      // writes only from the site and only as JSON, which a foreign form cannot send without CORS
       const origin = request.headers.get('origin')
       if (origin && origin !== url.origin && origin !== site.origin) return fail(403, 'forbidden', 'Forbidden')
       if (m !== 'DELETE') {
@@ -225,7 +215,7 @@ export function shopSite(o: ShopSiteOptions) {
         const items = (Array.isArray(body.items) ? body.items : [body]).slice(0, 10) as Array<{ product_id?: unknown; qty?: unknown }>
         const ok = items.filter((i) => UUID.test(String(i.product_id)))
         if (!ok.length) return fail(400, 'invalid_product', 'Produs necunoscut.')
-        // un set (produs + accesoriu) intră linie cu linie; ultima întoarce coșul întreg
+        // a bundle is added line by line; the last call returns the whole cart
         const raw = await onCart(cookies, async (t) => {
           let last: ShopData = {}
           for (const i of ok) last = await o.shop.addLine(t, String(i.product_id), Math.min(99, Math.max(1, Math.round(num(i.qty) || 1))))
@@ -259,7 +249,7 @@ export function shopSite(o: ShopSiteOptions) {
           cookies.set(sessionCookie, String(res.session_token), keep(60 * 60 * 24 * 30))
           return out({ signedIn: true })
         }
-        // contul nou cere confirmarea emailului înainte de prima intrare
+        // a new account must confirm the email before the first sign in
         return out({ signedIn: false, verify: true })
       }
       if (p === 'account/logout' && m === 'POST') {

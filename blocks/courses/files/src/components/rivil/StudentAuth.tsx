@@ -4,7 +4,7 @@ import { useStudentAuth } from '@rivil-solutions/site-kit/react'
 import { Button, Field, Message, T } from './ui'
 import '@/styles/rivil-courses.css'
 
-/** Intrarea cursantului, contul nou și parola uitată. `next`: unde ajunge după intrare (implicit pagina curentă). */
+/** `next`: where to go after signing in (default: the current page). */
 export default function StudentAuth({ lang, next }: { lang: string; next?: string }) {
   const t = T(lang)
   const a = useStudentAuth({ lang, onSignedIn: () => (next ? window.location.assign(next) : window.location.reload()) })
@@ -40,7 +40,6 @@ export default function StudentAuth({ lang, next }: { lang: string; next?: strin
   )
 }
 
-/** Ieșirea din contul de cursant. */
 export function StudentSignOut({ lang }: { lang: string }) {
   const a = useStudentAuth({ lang })
   return <button className="link-btn" disabled={a.busy} onClick={() => void a.logout()} type="button">{T(lang)('Ieși din cont', 'Sign out')}</button>

@@ -1,4 +1,4 @@
-/* Cursurile: catalog, pagina cursului, lecția, contul de cursant. Culorile vin din variabilele din global.css și theme.css. */
+/* Colors come from the variables in global.css and theme.css. */
 .course-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; margin-bottom: 8px; }
 .course-bar a { text-decoration: none; color: var(--muted); }
 .course-bar a[aria-current='page'], .course-bar a:hover { color: var(--fg); }

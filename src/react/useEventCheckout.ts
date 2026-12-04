@@ -5,14 +5,10 @@ import type { EventDetail, TicketType } from '../modules.js'
 import { errorMessage, isEmail, rivilFetch, type RivilFetch } from '../web.js'
 import { formText } from './texts.js'
 
-/** Starea de vânzare a unui tip de bilet, cu „epuizat” când nu mai sunt locuri. */
 export const ticketState = (t: TicketType) => (t.left === 0 && (t.state === 'paid' || t.state === 'open') ? 'soldout' : t.state)
 export const ticketOnSale = (t: TicketType) => ['open', 'paid'].includes(ticketState(t))
 
-/**
- * Înscrierea la un eveniment: bilete, cupon, cumpărător, întrebări. La biletele plătite, ERP-ul dă adresa de plată și omul pleacă acolo;
- * la cele gratuite comanda e gata și se merge la `successPath` cu `order_token`.
- */
+/** Paid tickets redirect to the payment page; free ones go to `successPath` with `order_token`. */
 export function useEventCheckout(o: { event: Pick<EventDetail, 'code' | 'currency' | 'types' | 'questions' | 'waitlistEnabled'>; lang: string; successPath: string; access?: string; invite?: string; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? rivilFetch
   const e = o.event

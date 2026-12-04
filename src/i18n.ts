@@ -1,12 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 export type I18nOptions<L extends string> = {
-  /** Prima e limba implicită (fără prefix în adresă), restul au prefix: `['ro', 'en']` dă `/despre` și `/en/despre`. */
+  /** The first locale is the default (no URL prefix): `['ro', 'en']` gives `/despre` and `/en/despre`. */
   locales: readonly [L, ...L[]]
-  /**
-   * Segmentele traduse, pe limbă: `{ en: { produse: 'products', cos: 'cart' } }`. Se traduce doar primul segment al adresei
-   * (paginile sunt aceleași fișiere, middleware-ul rescrie); slugurile din restul adresei nu se ating.
-   */
+  /** Translated first path segments per language: `{ en: { produse: 'products' } }`. Same page files, rewritten by middleware. */
   segments?: Partial<Record<L, Record<string, string>>>
 }
 
@@ -19,10 +16,7 @@ const split = (url: string): [string, string] => {
   return i < 0 ? [url, ''] : [url.slice(0, i), url.slice(i)]
 }
 
-/**
- * Limba cererii, din prefixul adresei. Middleware-ul o pune în context cu `run`, iar `lang()`, `t()` și `lp()` o citesc
- * fără să fie trimisă prin fiecare componentă.
- */
+/** The request language comes from the URL prefix; middleware sets it with `run`, so `t()` and `lp()` need no parameter. */
 export function createI18n<L extends string>(o: I18nOptions<L>) {
   const [def, ...others] = o.locales
   const store = new AsyncLocalStorage<{ lang: L }>()
@@ -36,17 +30,14 @@ export function createI18n<L extends string>(o: I18nOptions<L>) {
     return parts.join('/')
   }
 
-  /** Limba unei adrese, după prefix. */
   const langOf = (pathname: string): L => (prefixRe.exec(pathname)?.[1] as L | undefined) ?? def
-  /** Adresa fără prefixul de limbă. */
   const stripLang = (pathname: string): string => pathname.replace(prefixRe, '') || '/'
-  /** Adresa fără prefix, cu segmentele în limba implicită: fișierul de pagină care o servește (`/en/products` -> `/produse`). */
+  /** Unprefixed path with default-language segments: the page file that serves it. */
   const toDefault = (pathname: string): string => {
     const l = langOf(pathname)
     const p = stripLang(pathname)
     return l === def ? p : mapFirst(p, back[l])
   }
-  /** Adresa unei pagini (fără prefix, cu segmente în limba implicită) în limba `l`. */
   const pathIn = (url: string, l: L): string => {
     if (l === def || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/api/')) return url
     if (prefixRe.test(url)) return url
@@ -56,16 +47,13 @@ export function createI18n<L extends string>(o: I18nOptions<L>) {
 
   const lang = (): L => store.getStore()?.lang ?? def
   const run = <T>(l: L, fn: () => T): T => store.run({ lang: l }, fn)
-  /** Textul în limba curentă, în ordinea din `locales`: `t('Coșul meu', 'My cart')`. */
+  /** Order of `locales`: `t('Coșul meu', 'My cart')`. */
   const t = (...texts: string[]): string => texts[o.locales.indexOf(lang())] ?? texts[0]
-  /** Adresa internă în limba curentă (`/cos` -> `/en/cart`). Adresele externe și `/api` rămân neschimbate. */
+  /** External addresses and `/api` stay unchanged. */
   const lp = (url: string): string => pathIn(url, lang())
 
   const skip = new RegExp(`^/(?:(?:${others.join('|')})(?:[/?#]|$)|api/|_astro/|_image|fonts/|favicon|robots\\.txt|sitemap)`)
-  /**
-   * Pune prefixul limbii pe linkurile și formularele interne dintr-un HTML (și pe cele din conținutul venit din ERP).
-   * Un element cu `data-nolang` rămâne neschimbat.
-   */
+  /** Prefixes internal links and forms inside HTML, including ERP content; `data-nolang` opts out. */
   function localizeLinks(html: string, l: L = lang()): string {
     if (l === def) return html
     return html.replace(TAG, (tag) => {

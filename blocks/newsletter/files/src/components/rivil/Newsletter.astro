@@ -1,7 +1,7 @@
 ---
 import { lang, t } from '@/lib/rivil'
 
-/** Abonarea la noutăți: ERP-ul trimite emailul de confirmare; omul apare în listă abia după ce apasă butonul din email. Se pune în orice pagină sau în subsol. */
+/** Double opt-in: the address is subscribed only after the button in the email. */
 const consent = t('Sunt de acord să primesc noutăți pe email. Mă pot dezabona oricând.', 'I agree to receive news by email. I can unsubscribe at any time.')
 ---
 <form class="form" data-rivil-newsletter data-lang={lang()} novalidate>

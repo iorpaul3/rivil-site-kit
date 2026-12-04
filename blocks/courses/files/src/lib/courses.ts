@@ -2,10 +2,7 @@ import { createCoursesApi, type CourseLesson } from '@rivil-solutions/site-kit'
 
 import { client, lang } from '@/lib/rivil'
 
-/**
- * Cursurile firmei din ERP (Cursuri), prin portalul de clienți legat de site. Cheia de site are nevoie de `site:account`.
- * Sesiunea cursantului stă într-un cookie httpOnly.
- */
+/** Needs the `site:account` scope on the site key. The student session is an httpOnly cookie. */
 export const courses = createCoursesApi(client)
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -19,7 +16,6 @@ export function price(value: number, currency: string) {
 
 export const accessText = (days: number | null) => (days ? (lang() === 'ro' ? `acces ${days} de zile` : `${days} days of access`) : lang() === 'ro' ? 'acces permanent' : 'lifetime access')
 
-/** Capitolele, în ordinea lecțiilor. */
 export function chapters(lessons: CourseLesson[]) {
   const out: Array<{ title: string; lessons: CourseLesson[] }> = []
   for (const l of lessons) {

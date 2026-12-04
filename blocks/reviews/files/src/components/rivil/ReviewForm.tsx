@@ -3,7 +3,6 @@ import type { ReviewSurvey } from '@rivil-solutions/site-kit'
 
 import { Button, Consents, Done, Field, Message, Pills, T, Trap } from './ui'
 
-/** Recenzia deschisă: întrebările vin din chestionarul general al firmei (ERP, Recenzii). */
 export default function ReviewForm({ survey, lang }: { survey: ReviewSurvey; lang: string }) {
   const t = T(lang)
   const r = useReview({ survey, lang })

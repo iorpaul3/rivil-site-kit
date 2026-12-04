@@ -6,22 +6,18 @@ import { addDays, bookingPlan, errorMessage, firstMissing, groupByDay, isoDay, r
 import { formText } from './texts.js'
 
 export type UseBookingOptions = {
-  /** Catalogul încărcat pe server (`modules.booking.catalog(lang)`). */
+  /** From `modules.booking.catalog(lang)`. */
   catalog: BookingCatalog
   lang: string
-  /** Serviciul ales deja (de pe pagina lui). */
   initialService?: string
-  /** Răspunsuri completate dinainte (clientul intrat în cont), pe cheile câmpurilor. */
+  /** Answers prefilled for a signed-in customer, by field key. */
   prefill?: Record<string, unknown>
-  /** Câte zile înainte se caută ore libere (implicit 28, cel mult orizontul firmei). */
+  /** Days searched for free slots (default 28, capped by the company horizon). */
   daysAhead?: number
   fetcher?: RivilFetch
 }
 
-/**
- * Programarea online fără aspect: servicii, locație, specialist, zi și oră (ținută în ERP cât se completează datele), datele omului.
- * Componenta desenează pașii; aici sunt starea și cererile.
- */
+/** Booking logic without markup. The chosen slot is held in the ERP while the details are filled in. */
 export function useBooking(o: UseBookingOptions) {
   const f = o.fetcher ?? rivilFetch
   const c = o.catalog
@@ -106,7 +102,6 @@ export function useBooking(o: UseBookingOptions) {
     slot,
     hold,
     holdMinutes: c.config?.holdMinutes ?? 10,
-    /** Ține ora în ERP și trece la date. */
     async pickSlot(s: Slot) {
       setError('')
       setSlot(s)
@@ -128,7 +123,7 @@ export function useBooking(o: UseBookingOptions) {
     setAnswer: (key: string, v: unknown) => setAnswers((a) => ({ ...a, [key]: v })),
     accepted: consents,
     setAccepted: (key: string, v: boolean) => setConsents((s) => ({ ...s, [key]: v })),
-    /** Câmpul capcană: rămâne gol la oameni. */
+    /** Honeypot: stays empty for people. */
     trap,
     setTrap,
     minutes: plan.minutes,

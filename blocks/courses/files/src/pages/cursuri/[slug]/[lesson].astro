@@ -7,10 +7,7 @@ import { lang, lp, t } from '@/lib/rivil'
 import { courses, UUID } from '@/lib/courses'
 import '@/styles/rivil-courses.css'
 
-/**
- * O lecție: video, text, materiale, quiz și progresul. Fără acces (curs necumpărat, lecție închisă), pagina spune cum ajungi la ea.
- * ERP-ul răspunde la fel pentru o lecție care nu există și pentru una la care nu ai acces.
- */
+/** The ERP answers the same for a missing lesson and one you have no access to. */
 const session = courses.session(Astro.cookies)
 const id = Astro.params.lesson ?? ''
 const slug = Astro.params.slug ?? ''

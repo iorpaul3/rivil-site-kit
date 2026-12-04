@@ -4,7 +4,7 @@ import EventCheckout from '@/components/rivil/EventCheckout'
 import NotFound from '@/components/NotFound.astro'
 import { lang, lp, modules, t } from '@/lib/rivil'
 
-/** Pagina unui eveniment, cu locurile de acum. `?access=` deschide biletele ascunse, `?invite=` locul ținut din lista de așteptare. */
+/** `?access=` opens hidden tickets, `?invite=` the seat held from the waiting list. */
 const sp = Astro.url.searchParams
 const access = sp.get('access') ?? undefined
 const invite = sp.get('invite') ?? undefined

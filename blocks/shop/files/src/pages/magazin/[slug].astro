@@ -7,7 +7,6 @@ import { lang, lp, t } from '@/lib/rivil'
 import { shop } from '@/lib/shop'
 import '@/styles/rivil-shop.css'
 
-/** Fișa unui produs: variante, preț, stoc, descriere, detalii și recenziile aprobate. */
 const slug = Astro.params.slug ?? ''
 const [p, rev] = await Promise.all([shop.product(slug).catch(() => null), shop.productReviews(slug).catch(() => null)])
 if (!p) Astro.response.status = 404

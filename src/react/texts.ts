@@ -1,4 +1,4 @@
-/** Mesajele de validare ale formularelor, în limba paginii. Alte limbi decât română primesc engleza. */
+/** Languages other than Romanian get English. */
 const RO = {
   required: 'Completează câmpurile obligatorii.',
   answers: 'Răspunde la întrebările obligatorii.',

@@ -5,7 +5,6 @@ import ShopBar from '@/components/rivil/ShopBar.astro'
 import { lang, lp, t } from '@/lib/rivil'
 import { money, orderState, store } from '@/lib/shop'
 
-/** Contul clientului: comenzile cu starea lor și adresele; fără sesiune, intrarea și contul nou. */
 const acc = await store.account(Astro.cookies)
 Astro.response.headers.set('Cache-Control', 'no-store')
 const date = (d: string) => new Date(d).toLocaleDateString(lang() === 'ro' ? 'ro-RO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

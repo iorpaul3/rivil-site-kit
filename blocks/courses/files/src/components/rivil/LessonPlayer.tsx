@@ -6,10 +6,7 @@ import '@/styles/rivil-courses.css'
 
 type Props = { lang: string; lessonId: string; hasVideo: boolean; position: number; completed: boolean; tracked: boolean; hasQuiz: boolean; prevHref: string | null; nextHref: string | null }
 
-/**
- * Video-ul lecției (HLS, redat de browser) și butoanele de sub el. O lecție neterminată reia de unde a rămas; progresul se salvează
- * doar pentru cine are cursul: la 10 secunde de redare, la pauză, la final și la plecarea din pagină.
- */
+/** Progress is saved only for students who own the course: every 10 s of playback, on pause, at the end and on leaving. */
 export default function LessonPlayer({ lang, lessonId, hasVideo, position, completed, tracked, hasQuiz, prevHref, nextHref }: Props) {
   const t = T(lang)
   const video = useRef<HTMLVideoElement>(null)
@@ -28,7 +25,7 @@ export default function LessonPlayer({ lang, lessonId, hasVideo, position, compl
     const tick = () => Math.abs(el.currentTime - p.lastSaved()) >= 10 && void p.save(el.currentTime)
     const pause = () => el.currentTime > 0 && void p.save(el.currentTime)
     const end = () => void p.save(el.duration, true)
-    // linkurile din playlist expiră: după o pauză lungă cerem altele, o dată pe minut
+    // playlist links expire: after a long pause ask for new ones, at most once a minute
     const fail = () => {
       if (Date.now() - retried < 60_000) return setBroken(true)
       retried = Date.now()

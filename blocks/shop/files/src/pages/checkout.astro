@@ -5,7 +5,6 @@ import ShopBar from '@/components/rivil/ShopBar.astro'
 import { lang, lp, t } from '@/lib/rivil'
 import { shop, store, TERMS_PATH } from '@/lib/shop'
 
-/** Comanda: cu coșul gol, înapoi la coș. Clientul logat are datele și adresa implicită deja completate. */
 const cart = await store.cart(Astro.cookies)
 if (!cart.lines.length) return Astro.redirect(lp('/cos'))
 Astro.response.headers.set('Cache-Control', 'no-store')

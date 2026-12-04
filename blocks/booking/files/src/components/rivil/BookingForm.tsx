@@ -4,7 +4,6 @@ import { money } from '@rivil-solutions/site-kit/web'
 
 import { Button, Consents, Done, Field, Message, T, Trap } from './ui'
 
-/** Programarea online: pașii vin din ERP (Programări online), ora aleasă se ține cât se completează datele. */
 export default function BookingForm({ catalog, lang, initialService }: { catalog: BookingCatalog; lang: string; initialService?: string }) {
   const t = T(lang)
   const b = useBooking({ catalog, lang, initialService })

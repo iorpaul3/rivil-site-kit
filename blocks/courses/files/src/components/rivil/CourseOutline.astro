@@ -4,7 +4,6 @@ import type { Course } from '@rivil-solutions/site-kit'
 import { lp, t } from '@/lib/rivil'
 import { chapters, minutes } from '@/lib/courses'
 
-/** Cuprinsul cursului pe capitole: lecțiile deschise sunt linkuri, cele închise doar text; cele terminate au un punct. */
 type Props = { course: Course; current?: string }
 const { course, current } = Astro.props
 ---

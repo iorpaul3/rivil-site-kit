@@ -2,11 +2,10 @@ import { accountProxy, accountRequest, AUTH_ROUTES, type AccountProxyOptions, ty
 import type { SiteClient } from './client.js'
 import { visitorIp } from './visitor.js'
 
-/** Un curs din catalog. */
 export type CatalogCourse = { id: string; slug: string; title: string; summary: string; image_url: string | null; price: number; currency: string; access_days: number | null; lessons: number; previews: number; duration_seconds: number; enrolled: boolean; rating?: { average: number | null; count: number } }
 /** Un curs al cursantului, cu progresul lui. */
 export type MyCourse = { id: string; slug: string; title: string; summary: string; image_url: string | null; access_until: string | null; lessons: number; completed_lessons: number; progress: number }
-/** O lecție din cuprins: `preview` se vede fără curs, `locked` cere cursul. */
+/** `preview` is visible without the course, `locked` requires it. */
 export type CourseLesson = { id: string; title: string; section: string; preview: boolean; locked: boolean; duration_seconds: number | null; position_seconds: number; completed: boolean }
 export type Course = {
   id: string
@@ -25,7 +24,6 @@ export type Course = {
   rating?: { average: number | null; count: number } | null
   reviews_enabled?: boolean
 }
-/** Starea quiz-ului unei lecții (întrebările vin la pornire, fără răspunsuri). */
 export type QuizState = { questions: number; pass_percent: number; max_attempts: number | null; time_limit_minutes: number | null; attempts_used: number; passed: boolean; waiting_review: boolean; best_percent: number | null }
 export type LessonContent = {
   id: string
@@ -39,7 +37,6 @@ export type LessonContent = {
   attachments?: Array<{ id: string; name: string; size_bytes: number }>
   quiz?: QuizState | null
 }
-/** Prețul unui curs, cu cuponul aplicat. */
 export type CourseQuote = { price: number; discount: number; total: number; currency: string; coupon: string | null; purchasable: boolean }
 export type CourseOrder = { id: string; course_id: string; status: 'pending' | 'paid' | 'cancelled' | 'refunded'; invoice_number: string | null }
 export type Student = { name: string | null; email: string; email_verified: boolean }
@@ -47,10 +44,7 @@ export type Student = { name: string | null; email: string; email_verified: bool
 const ID = '[0-9a-f-]{36}'
 const enc = encodeURIComponent
 
-/**
- * Rutele contului de cursant, pentru `accountProxy` (`/api/rivil-courses/account/<cale>`): intrare, cont nou, înscriere la un curs gratuit,
- * progres, lecție, quiz, preț cu cupon și cumpărare. `changes` marchează scrierile (contul demo le poate refuza prin `guard`).
- */
+/** Routes of the student account for `accountProxy`. `changes` marks writes, which `guard` can refuse. */
 export const COURSE_ROUTES: AccountRoute[] = [
   ...AUTH_ROUTES,
   { method: 'POST', path: /^register$/, erp: 'register', opens: true },
@@ -59,20 +53,16 @@ export const COURSE_ROUTES: AccountRoute[] = [
   { method: 'POST', path: new RegExp(`^courses/${ID}/enroll$`), session: true, changes: true, body: 'none' },
   { method: 'GET', path: new RegExp(`^lessons/${ID}$`) },
   { method: 'PUT', path: new RegExp(`^lessons/${ID}/progress$`), session: true, changes: true },
-  // fără sesiune doar la lecțiile libere: ERP-ul verifică accesul și nu salvează nimic acolo
+  // without a session only free lessons: the ERP checks access and saves nothing
   { method: 'POST', path: new RegExp(`^lessons/${ID}/quiz/(start|submit)$`) },
   { method: 'GET', path: new RegExp(`^courses/${ID}/price$`), query: (url) => `?coupon=${enc((url.searchParams.get('coupon') ?? '').slice(0, 40))}` },
   { method: 'POST', path: new RegExp(`^courses/${ID}/checkout$`), session: true, changes: true },
   { method: 'GET', path: new RegExp(`^lessons/${ID}/files/${ID}$`), session: true, file: true },
 ]
 
-/** Proxy-ul contului de cursant, cu rutele de mai sus (sau altele). */
 export const coursesProxy = (o: Omit<AccountProxyOptions, 'routes'> & { routes?: AccountRoute[] }) => accountProxy({ ...o, routes: o.routes ?? COURSE_ROUTES })
 
-/**
- * Cursurile pe site, prin API-ul de cont (`/api/site/v1/account`): cheia de site are nevoie de `site:account`, iar site-ul are un portal legat.
- * Citirile de aici sunt pentru paginile randate pe server; sesiunea cursantului stă în cookie-ul `cookie`.
- */
+/** Needs the `site:account` scope and a portal linked to the site. These reads are for server-rendered pages. */
 export function createCoursesApi(client: SiteClient, o: { cookie?: string } = {}) {
   const cookie = o.cookie ?? 'rivil_courses_session'
   async function get<T>(path: string, session: string | null): Promise<T | null> {
@@ -87,17 +77,17 @@ export function createCoursesApi(client: SiteClient, o: { cookie?: string } = {}
   return {
     cookie,
     session: (c: CookieJar) => c.get(cookie)?.value || null,
-    /** Cursurile publicate; `null` dacă ERP-ul nu răspunde. */
+    /** `null` when the ERP does not answer. */
     catalog,
     myCourses,
     course,
-    /** Cursul după slug: din catalog sau, pentru unul scos din vânzare, din cursurile cursantului. */
+    /** Falls back to the student's own courses for one no longer on sale. */
     async courseBySlug(slug: string, session: string | null): Promise<Course | null> {
       const [all, mine] = await Promise.all([catalog(session), session ? myCourses(session) : null])
       const id = all?.find((c) => c.slug === slug)?.id ?? mine?.find((c) => c.slug === slug)?.id
       return id ? course(id, session) : null
     },
-    /** O lecție; `null` și când nu există, și când nu e acces (ERP-ul răspunde la fel). */
+    /** `null` both when missing and when not allowed. */
     lesson: (id: string, session: string | null) => get<LessonContent>(`lessons/${enc(id)}`, session),
     quote: (id: string, coupon = '') => get<CourseQuote>(`courses/${enc(id)}/price${coupon ? `?coupon=${enc(coupon)}` : ''}`, null),
     order: (id: string, session: string) => get<CourseOrder>(`orders/${enc(id)}`, session),
@@ -110,10 +100,7 @@ export type CoursesApi = ReturnType<typeof createCoursesApi>
 const MEDIA = /^[a-z0-9_]+\.(m3u8|ts|jpg)$/i
 const PASS = ['content-type', 'content-length', 'content-range', 'accept-ranges']
 
-/**
- * Video-ul unei lecții (playlist HLS, segmente, miniatură): playerul nu poate pune cheia și sesiunea, deci trece pe aici,
- * iar ERP-ul verifică accesul la fiecare cerere. În Astro: `/api/rivil-courses/media/[lesson]/[file].ts`.
- */
+/** Lesson video (HLS) and thumbnail: a player cannot send the key and session, so it goes through the site. */
 export function courseMedia(o: { client: SiteClient; cookie: string }) {
   return async (c: { request: Request; lesson: string | undefined; file: string | undefined; cookies: CookieJar; clientAddress?: string }): Promise<Response> => {
     const lesson = String(c.lesson ?? '')
@@ -124,7 +111,7 @@ export function courseMedia(o: { client: SiteClient; cookie: string }) {
       session: c.cookies.get(o.cookie)?.value ?? null,
       headers: range ? { Range: range } : undefined,
       visitorIp: visitorIp(c.request, () => c.clientAddress ?? ''),
-      // un segment pe o legătură slabă durează mai mult decât o cerere obișnuită
+      // a segment on a weak connection takes longer than a normal request
       timeoutMs: 60_000,
     }).catch(() => null)
     if (!res) return new Response(null, { status: 502 })

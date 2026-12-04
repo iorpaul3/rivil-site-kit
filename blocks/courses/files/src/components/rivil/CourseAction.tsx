@@ -6,10 +6,7 @@ import { money } from '@rivil-solutions/site-kit/web'
 import { Button, Field, Message, T } from './ui'
 import '@/styles/rivil-courses.css'
 
-/**
- * Un curs gratuit intră în cont dintr-un click; unul plătit se cumpără cu cupon și date de factură, apoi plata la procesatorul firmei.
- * După plată, omul se întoarce pe pagina cursului cu `?comanda=`.
- */
+/** After a card payment the visitor comes back to the course page with `?comanda=`. */
 export default function CourseAction({ lang, courseId, quote }: { lang: string; courseId: string; quote: CourseQuote | null }) {
   const t = T(lang)
   const c = useCourse({ lang, courseId, quote })

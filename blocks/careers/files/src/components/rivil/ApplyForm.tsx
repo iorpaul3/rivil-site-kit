@@ -3,7 +3,7 @@ import type { ApplyInfo } from '@rivil-solutions/site-kit'
 
 import { Button, Consents, Done, Field, Message, Pills, T, Trap } from './ui'
 
-/** Aplicarea la un job (sau spontană, fără `job`): câmpurile, întrebările și CV-ul le cere firma din ERP (Cariere). */
+/** Without `job` it is a spontaneous application. Fields, questions and CV come from the ERP. */
 export default function ApplyForm({ info, job, lang }: { info: ApplyInfo; job?: string; lang: string }) {
   const t = T(lang)
   const a = useApplication({ info, job, lang })

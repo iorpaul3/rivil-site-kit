@@ -4,7 +4,7 @@ import ShopBar from '@/components/rivil/ShopBar.astro'
 import { lp, t } from '@/lib/rivil'
 import { money, orderState, shop } from '@/lib/shop'
 
-/** După comandă (și după plata cu cardul): numărul, starea și ce s-a comandat, din linkul cu token primit de la ERP. */
+/** Reached with the token link from the ERP, after ordering or paying by card. */
 const token = Astro.url.searchParams.get('token') ?? ''
 const number = Astro.url.searchParams.get('number') ?? ''
 const o: any = token ? await shop.trackOrder({ token }).catch(() => null) : null

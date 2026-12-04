@@ -3,7 +3,7 @@ import Base from '@/layouts/Base.astro'
 import NotFound from '@/components/NotFound.astro'
 import { lang, lp, modules, t } from '@/lib/rivil'
 
-/** Comanda de bilete, după `?order_token=` (întoarcerea de la plată sau linkul din email). */
+/** Reads `?order_token=` (return from payment or the link in the email). */
 const token = Astro.url.searchParams.get('order_token') ?? ''
 const order = /^[A-Za-z0-9_.-]{10,200}$/.test(token) ? await modules.events.order(token, lang()).catch(() => null) : null
 if (!order) Astro.response.status = 404

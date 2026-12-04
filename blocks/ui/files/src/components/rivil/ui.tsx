@@ -3,7 +3,7 @@ import { consentParts } from '@rivil-solutions/site-kit/web'
 
 import '@/styles/rivil-blocks.css'
 
-/** Textul în limba paginii: `T(lang)('Română', 'English')`. */
+/** The text in the page language: `T(lang)(romanian, english)`. */
 export const T = (lang: string) => (ro: string, en: string) => (lang === 'ro' ? ro : en)
 
 export function Field({ label, required, help, htmlFor, children, wide }: { label: React.ReactNode; required?: boolean; help?: string; htmlFor?: string; children: React.ReactNode; wide?: boolean }) {
@@ -37,7 +37,7 @@ export function Done({ title, text, children }: { title: string; text?: string |
   )
 }
 
-/** Consimțământ cu linkurile lui, fără HTML venit din ERP. */
+/** Consent text with its links, without any HTML from the ERP. */
 export function ConsentText({ text }: { text: string }) {
   return (
     <span>
@@ -67,7 +67,6 @@ export function Consents({ items, accepted, onChange }: { items: Array<{ key: st
   )
 }
 
-/** O alegere dintr-o listă scurtă, ca butoane (da/nu, o notă, variante). Cu `multi`, valoarea e o listă. */
 export function Pills<V extends string | number>({ options, value, onChange, multi, label }: { options: Array<{ value: V; label: React.ReactNode }>; value: V | V[] | undefined; onChange: (v: V | V[]) => void; multi?: boolean; label: string }) {
   const list = Array.isArray(value) ? value : value === undefined ? [] : [value]
   return (
@@ -84,7 +83,7 @@ export function Pills<V extends string | number>({ options, value, onChange, mul
   )
 }
 
-/** Câmpul capcană pentru roboți: ascuns, rămâne gol la oameni. */
+/** Honeypot: hidden, stays empty for people. */
 export function Trap({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return <input aria-hidden="true" autoComplete="off" className="rv-trap" name="website" onChange={(e) => onChange(e.target.value)} tabIndex={-1} value={value} />
 }

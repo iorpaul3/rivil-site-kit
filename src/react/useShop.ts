@@ -5,20 +5,17 @@ import type { Cart, ShippingQuote } from '../shopSite.js'
 import { createRivilFetch, errorMessage, isEmail, SiteError, type RivilFetch } from '../web.js'
 import { formText } from './texts.js'
 
-/** Cererile magazinului trec prin ruta site-ului `/api/rivil-shop`, care ține coșul și sesiunea în cookie-uri. */
+/** Through the site route, which keeps cart and session in cookies. */
 export const shopFetch: RivilFetch = createRivilFetch('/api/rivil-shop')
 
-/** Evenimentul trimis la fiecare schimbare a coșului, ca un contor din antet să se actualizeze. */
+/** Fired on every cart change, e.g. for a header counter. */
 export const CART_EVENT = 'rivil:cart'
 
 const announce = (cart: Cart) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CART_EVENT, { detail: cart }))
 }
 
-/**
- * Coșul: adăugare (un produs sau un set), cantitate, scoatere, cod de reducere. `initial` vine de pe server (pagina de coș),
- * altfel coșul se citește la montare.
- */
+/** `initial` comes from the server; otherwise the cart is read on mount. */
 export function useCart(o: { lang: string; initial?: Cart | null; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? shopFetch
   const [cart, setCart] = useState<Cart | null>(o.initial ?? null)
@@ -65,9 +62,8 @@ export function useCart(o: { lang: string; initial?: Cart | null; fetcher?: Rivi
     busy,
     error,
     count: cart?.count ?? 0,
-    /** Adaugă un produs (id-ul variantei, dacă are variante); întoarce eroarea sau `null`. */
+    /** Pass the variant id when the product has variants. Returns the error or `null`. */
     add: (productId: string, qty = 1) => run('cart', { json: { product_id: productId, qty } }),
-    /** Adaugă mai multe produse deodată (un set). */
     addMany: (items: Array<{ productId: string; qty?: number }>) => run('cart', { json: { items: items.map((i) => ({ product_id: i.productId, qty: i.qty ?? 1 })) } }),
     /** Cantitatea unei linii; 0 o scoate. */
     setQty: (lineId: string, qty: number) => run(`cart/lines/${lineId}`, { method: 'PATCH', json: { qty } }),
@@ -79,7 +75,6 @@ export function useCart(o: { lang: string; initial?: Cart | null; fetcher?: Rivi
 
 export type CartState = ReturnType<typeof useCart>
 
-/** Câmpurile formularului de comandă. */
 export type CheckoutForm = {
   name: string
   email: string
@@ -97,7 +92,7 @@ export type CheckoutForm = {
   marketing: boolean
 }
 
-/** Numele câmpului din ERP (`shipping_address.city`) -> câmpul formularului (`city`). */
+/** ERP field name (`shipping_address.city`) -> form field (`city`). */
 export function checkoutField(erp: string): keyof CheckoutForm | 'form' {
   const last = erp.split('.').at(-1) ?? erp
   if (erp.startsWith('consent.')) return last === 'marketing' ? 'marketing' : 'terms'
@@ -107,10 +102,7 @@ export function checkoutField(erp: string): keyof CheckoutForm | 'form' {
   return (known as string[]).includes(last) ? (last as keyof CheckoutForm) : 'form'
 }
 
-/**
- * Comanda: datele de livrare, plata, costul livrării pe județ și trimiterea. ERP-ul validează tot (adresă, stoc, preț)
- * și întoarce erorile pe câmp; după comandă, omul ajunge la plata cu cardul sau la pagina comenzii.
- */
+/** The ERP validates everything and returns errors per field. */
 export function useCheckout(o: { lang: string; payment: string[]; prefill?: Partial<CheckoutForm>; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? shopFetch
   const [form, setForm] = useState<CheckoutForm>({
@@ -121,13 +113,13 @@ export function useCheckout(o: { lang: string; payment: string[]; prefill?: Part
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm | 'form', string>>>({})
   const [quote, setQuote] = useState<ShippingQuote | null>(null)
   const [busy, setBusy] = useState(false)
-  // aceeași cheie pentru reîncercările aceleiași comenzi: ERP-ul nu o dublează
+  // same key for retries of the same order, so the ERP does not duplicate it
   const idem = useRef(typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()))
 
   useEffect(() => {
     if (!form.county) return setQuote(null)
     let off = false
-    // județul se poate scrie de mână: întrebăm după o pauză, nu la fiecare literă
+    // the county can be typed by hand: ask after a pause, not on every letter
     const wait = setTimeout(() => {
       f<{ quote: ShippingQuote | null }>('cart/shipping', { query: { county: form.county, city: form.city, lang: o.lang } })
         .then((r) => !off && setQuote(r.quote))
@@ -144,7 +136,6 @@ export function useCheckout(o: { lang: string; payment: string[]; prefill?: Part
     errors,
     quote,
     busy,
-    /** Schimbă câmpuri și șterge erorile lor. */
     set(patch: Partial<CheckoutForm>) {
       setForm((x) => ({ ...x, ...patch }))
       setErrors((e) => {
@@ -153,7 +144,6 @@ export function useCheckout(o: { lang: string; payment: string[]; prefill?: Part
         return next
       })
     },
-    /** Livrarea plus taxa de ramburs, când plata e la livrare. */
     shippingCost: quote ? (quote.free ? 0 : quote.price) + (form.payment_method === 'cod' ? quote.codFee : 0) : null,
     async submit(): Promise<boolean> {
       const local: typeof errors = {}
@@ -187,7 +177,6 @@ export function useCheckout(o: { lang: string; payment: string[]; prefill?: Part
 
 export type CheckoutState = ReturnType<typeof useCheckout>
 
-/** Intrarea în cont, contul nou, parola uitată și ieșirea. După intrare, pagina se reîncarcă (datele vin de pe server). */
 export function useShopAccount(o: { lang: string; fetcher?: RivilFetch; onSignedIn?: () => void }) {
   const f = o.fetcher ?? shopFetch
   const [busy, setBusy] = useState(false)
@@ -211,7 +200,7 @@ export function useShopAccount(o: { lang: string; fetcher?: RivilFetch; onSigned
   return {
     busy,
     error,
-    /** `verify`: contul e creat și așteaptă confirmarea emailului; `reset`: a plecat emailul pentru parolă. */
+    /** `verify`: account awaits email confirmation; `reset`: password email sent. */
     notice,
     login: (email: string, password: string) => go('account/login', { email, password }, (r) => r.signedIn && done()),
     register(d: { name: string; email: string; phone?: string; password: string }) {

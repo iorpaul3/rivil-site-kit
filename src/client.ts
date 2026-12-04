@@ -1,22 +1,18 @@
 import { VISITOR_HEADER } from './visitor.js'
 
 export type SiteClientOptions = {
-  /** Adresa ERP-ului, de exemplu `https://erp.rivil.app`. */
+  /** ERP address, e.g. `https://erp.rivil.app`. */
   url: string
-  /** Cheia de site (`rvl_<companie>_...`). Doar pe server: nu ajunge niciodată în browser. */
+  /** Site key (`rvl_<company>_...`). Server only. */
   key: string
-  /** Cât timp un răspuns e proaspăt (implicit 60 s). */
+  /** How long a response is fresh (default 60 s). */
   ttlMs?: number
-  /** Cât timp se mai servește un răspuns vechi, cât se reîmprospătează în fundal (implicit o zi; webhook-ul golește mai devreme). */
+  /** How long a stale response is still served while it refreshes (default one day; the webhook clears earlier). */
   staleMs?: number
   /** Timpul maxim al unei cereri (implicit 10 s). */
   timeoutMs?: number
-  /**
-   * Adresa vizitatorului cererii curente, când nu e dată la fiecare apel (de obicei dintr-un `AsyncLocalStorage` pus de middleware).
-   * Fără ea, ERP-ul ar vedea toți vizitatorii ca serverul site-ului, iar limitele s-ar aplica pe tot site-ul.
-   */
+  /** Visitor address of the current request, usually from an `AsyncLocalStorage` set by middleware. Without it the ERP rate limits the whole site as one visitor. */
   visitorIp?: () => string | undefined
-  /** Pentru teste. */
   fetch?: typeof fetch
 }
 
@@ -24,15 +20,14 @@ export type RequestOptions = {
   method?: string
   /** Trimis ca JSON. */
   json?: unknown
-  /** Corp brut (de exemplu `FormData` sau un proxy de formular). */
   body?: BodyInit | null
-  /** Adresa vizitatorului: limitele din ERP se aplică pe el, nu pe tot site-ul. */
+  /** ERP rate limits apply to this address, not to the whole site. */
   visitorIp?: string
   headers?: Record<string, string>
   timeoutMs?: number
 }
 
-/** Eroarea de la ERP: `code` e stabil (bun pentru decizii), `message` e pentru om, în limba companiei. */
+/** `code` is stable (use it for decisions), `message` is for people, in the company language. */
 export class RivilApiError extends Error {
   constructor(
     message: string,
@@ -45,13 +40,13 @@ export class RivilApiError extends Error {
   }
 }
 
-/** Mesajele pe câmp dintr-o eroare de validare (422): `{ 'shipping_address.city': '...' }`. */
+/** Per-field messages of a 422: `{ 'shipping_address.city': '...' }`. */
 export function fieldErrors(e: unknown): Record<string, string> {
   const fields = e instanceof RivilApiError ? (e.details as { fields?: Array<{ field: string; message: string }> } | undefined)?.fields : undefined
   return Object.fromEntries((fields ?? []).map((f) => [f.field, f.message]))
 }
 
-/** Citește eroarea din răspuns: `{ error: { code, message, details } }` sau, la rutele vechi, `{ error: '...' }`. */
+/** Reads `{ error: { code, message, details } }` or the older `{ error: "..." }`. */
 export async function apiError(res: Response): Promise<RivilApiError> {
   const data = (await res.json().catch(() => null)) as { error?: unknown } | null
   const e = data?.error
@@ -64,11 +59,7 @@ export async function apiError(res: Response): Promise<RivilApiError> {
 
 export type SiteClient = ReturnType<typeof createSiteClient>
 
-/**
- * Clientul API-ului de site (`/api/site/v1`). Citirile (`get`) stau în memorie: proaspete sub `ttlMs`, apoi se servește valoarea veche
- * și se reîmprospătează în fundal; cererile identice care vin deodată se unesc într-una. `purge()` (din webhook-ul `content.*` sau
- * `shop.changed`) cere din nou tot ce e în memorie, iar până sosește răspunsul se servește valoarea veche.
- */
+/** Reads (`get`) are cached: fresh under `ttlMs`, then served stale while refreshing; identical concurrent requests are merged. `purge()` refetches everything and serves the old value meanwhile. */
 export function createSiteClient(o: SiteClientOptions) {
   const origin = o.url.replace(/\/+$/, '')
   const base = `${origin}/api/site/v1`
@@ -79,7 +70,7 @@ export function createSiteClient(o: SiteClientOptions) {
   const memo = new Map<string, { at: number; v: unknown }>()
   const flight = new Map<string, Promise<unknown>>()
 
-  // reîmprospătările din fundal merg cel mult două odată, ca un webhook să nu trimită o rafală spre ERP
+  // at most two background refreshes at a time, so a webhook does not burst the ERP
   let active = 0
   const waiting: Array<() => void> = []
   async function slot<T>(fn: () => Promise<T>): Promise<T> {
@@ -103,7 +94,7 @@ export function createSiteClient(o: SiteClientOptions) {
     return h
   }
 
-  /** Cererea brută, fără memorie; răspunsul vine așa cum l-a dat ERP-ul (bun pentru proxy-uri). */
+  /** Raw request, uncached (good for proxies). */
   function request(path: string, r: RequestOptions = {}): Promise<Response> {
     return doFetch(`${base}${path}`, {
       method: r.method ?? (r.json !== undefined || r.body ? 'POST' : 'GET'),
@@ -114,7 +105,7 @@ export function createSiteClient(o: SiteClientOptions) {
     })
   }
 
-  /** JSON fără memorie; aruncă `RivilApiError` dacă ERP-ul refuză. Un 204 dă `null`. */
+  /** Uncached JSON; throws `RivilApiError` when the ERP refuses. 204 gives `null`. */
   async function call<T = unknown>(path: string, r: RequestOptions = {}): Promise<T> {
     const res = await request(path, r)
     if (!res.ok) throw await apiError(res)
@@ -122,7 +113,7 @@ export function createSiteClient(o: SiteClientOptions) {
     return (await res.json()) as T
   }
 
-  /** O citire, fără memorie. `null` la 404, ca o pagină să poată răspunde „nu există”. */
+  /** Uncached read; `null` on 404. */
   async function fetchOnce(path: string): Promise<unknown> {
     const res = await request(path)
     if (res.status === 404) return null
@@ -134,7 +125,7 @@ export function createSiteClient(o: SiteClientOptions) {
     let p = flight.get(path)
     if (!p) {
       p = (background ? slot(() => fetchOnce(path)) : fetchOnce(path))
-        // 404: înregistrarea a fost ștearsă, deci nici valoarea veche nu mai e bună
+        // 404: the record is gone, so the old value is no longer good either
         .then((v) => (v === null ? memo.delete(path) : memo.set(path, { at: Date.now(), v }), v))
         .finally(() => flight.delete(path))
       flight.set(path, p)
@@ -147,7 +138,7 @@ export function createSiteClient(o: SiteClientOptions) {
     const hit = memo.get(path)
     const age = hit ? Date.now() - hit.at : Infinity
     if (hit && age < ttl) return hit.v as T
-    // după `purge` (`at = 0`) valoarea veche rămâne bună până vine cea nouă
+    // after `purge` (`at = 0`) the old value stays until the new one arrives
     if (hit && (age < stale || hit.at === 0)) {
       refresh(path, true).catch(() => undefined)
       return hit.v as T
@@ -155,10 +146,7 @@ export function createSiteClient(o: SiteClientOptions) {
     return (await refresh(path)) as T | null
   }
 
-  /**
-   * Reîmprospătează în fundal tot ce e în memorie (sau doar intrările pentru care `match` spune da; primește calea și valoarea ținută).
-   * Vizitatorii primesc valoarea veche până sosește cea nouă, deci primul vizitator de după o schimbare nu mai așteaptă ERP-ul.
-   */
+  /** Refetches in the background everything cached, or only what `match` accepts (it gets the path and the cached value). */
   function purge(match?: (path: string, value: unknown) => boolean): void {
     for (const [path, e] of memo) {
       if (match && !match(path, e.v)) continue
@@ -167,27 +155,22 @@ export function createSiteClient(o: SiteClientOptions) {
     }
   }
 
-  /** Scoate din memorie intrările alese (fără să le ceară din nou), de exemplu după ce vizitatorul a scris o recenzie. */
+  /** Drops entries without refetching, e.g. after the visitor wrote a review. */
   function forget(match: (path: string) => boolean): void {
     for (const path of [...memo.keys()]) if (match(path)) memo.delete(path)
   }
 
-  /**
-   * Pune în memorie o valoare deja primită pe altă cale (de exemplu o fișă de produs dintr-o listă cu fișe complete), ca prima citire a ei
-   * să nu mai întrebe ERP-ul. Se reîmprospătează ca orice citire.
-   */
+  /** Caches a value received another way, so its first read does not hit the ERP. */
   function seed(path: string, value: unknown): void {
     memo.set(path, { at: Date.now(), v: value })
   }
-  /** Golește memoria de tot (pentru teste sau o schimbare de cheie). */
   function clear(): void {
     memo.clear()
   }
 
-  /** Compania din cheie: `rvl_<companie>_...`. */
   const tenant = o.key.split('_')[1] ?? ''
 
-  /** Adresa unui fișier din Galerie, după id. `thumb` e miniatura (latura mică 480 px). */
+  /** `thumb` is the 480 px thumbnail. */
   function imageUrl(id: string | null | undefined, size?: 'thumb'): string {
     if (!id) return ''
     return `${origin}/api/img/${tenant}/${id}${size ? `?size=${size}` : ''}`

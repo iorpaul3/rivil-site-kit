@@ -3,7 +3,6 @@ import { money } from '@rivil-solutions/site-kit/web'
 
 import { Button, Done, Field, Message, T } from './ui'
 
-/** Rezervarea de cazare: camerele libere și prețurile vin din ERP (Cazare), pe nopțile alese. */
 export default function StayBooking({ lang, currency = 'RON' }: { lang: string; currency?: string }) {
   const t = T(lang)
   const s = useStay({ lang })

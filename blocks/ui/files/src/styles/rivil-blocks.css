@@ -1,4 +1,4 @@
-/* Formularele modulelor (programări, cazare, cariere, recenzii, evenimente). Culorile vin din variabilele din global.css și theme.css. */
+/* Colors come from the variables in global.css and theme.css. */
 .rv { display: grid; gap: 20px; }
 .rv-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--bg); display: grid; gap: 16px; }
 .rv-card h3 { margin: 0; }

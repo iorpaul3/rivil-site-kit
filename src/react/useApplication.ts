@@ -4,13 +4,11 @@ import type { ApplyInfo } from '../modules.js'
 import { errorMessage, isEmail, isEmpty, rivilFetch, type RivilFetch } from '../web.js'
 import { formText } from './texts.js'
 
-/** Câmpurile scurte pe care firma le poate cere la aplicare, în ordinea din formular. */
 export const APPLY_TEXT_FIELDS = ['phone', 'city', 'linkedin', 'salary', 'start'] as const
 export const APPLY_LONG_FIELDS = ['message', 'cover'] as const
-/** Tipurile de fișier pentru CV, după numele din ERP. */
 export const CV_ACCEPT: Record<string, string> = { pdf: '.pdf', word: '.doc,.docx', image: '.jpg,.jpeg,.png' }
 
-/** Aplicarea la un job (sau spontană, cu `job` gol): câmpurile, întrebările, CV-ul și consimțămintele vin din ERP; trimiterea e multipart. */
+/** Without `job` it is a spontaneous application. Submits multipart. */
 export function useApplication(o: { info: ApplyInfo; job?: string; lang: string; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? rivilFetch
   const fieldsCfg = o.info.fields ?? {}
@@ -52,7 +50,6 @@ export function useApplication(o: { info: ApplyInfo; job?: string; lang: string;
     setTrap,
     busy,
     error,
-    /** Mesajul de mulțumire din ERP, după trimitere. */
     done,
     async submit() {
       setError('')

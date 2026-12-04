@@ -15,7 +15,6 @@ const struck = (p: Price) => {
   return p.amount != null && ref != null && ref > p.amount ? ref : null
 }
 
-/** Fișa produsului: poze, alegerea variantei, prețul cu prețul tăiat, stocul și adăugarea în coș. */
 export default function ProductView({ product, lang, cartPath }: { product: ProductData; lang: string; cartPath: string }) {
   const t = T(lang)
   const cart = useCart({ lang })
@@ -31,11 +30,11 @@ export default function ProductView({ product, lang, cartPath }: { product: Prod
   const [shown, setShown] = useState(0)
   const image = images[Math.min(shown, images.length - 1)]
 
-  /** O valoare se poate alege dacă există o variantă în stoc cu ea și cu celelalte alegeri de acum. */
+  /** selectable if some variant in stock has it together with the other current choices */
   const possible = (name: string, value: string) => product.variants.some((v) => v.in_stock && v.options[name] === value && product.options.every((o) => o.name === name || v.options[o.name] === picked[o.name]))
   const choose = (name: string, value: string) => {
     const next = { ...picked, [name]: value }
-    // dacă perechea nu există, ia prima variantă în stoc cu valoarea aleasă
+    // no such combination: take the first variant in stock with the chosen value
     if (!product.variants.some((v) => product.options.every((o) => v.options[o.name] === next[o.name]))) {
       const v = product.variants.find((x) => x.in_stock && x.options[name] === value) ?? product.variants.find((x) => x.options[name] === value)
       if (v) return (setPicked(v.options), setShown(0), setAdded(false))

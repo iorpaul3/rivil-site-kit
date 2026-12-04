@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { CART_EVENT } from '@rivil-solutions/site-kit/react'
 import type { Cart } from '@rivil-solutions/site-kit'
 
-/** Numărul de bucăți din coș, actualizat la fiecare schimbare din pagină. */
 export default function CartCount({ initial }: { initial: number }) {
   const [n, setN] = useState(initial)
   useEffect(() => {

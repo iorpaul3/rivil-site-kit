@@ -2,10 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export type RivilEvent<T = unknown> = { id?: string; type: string; created_at?: string; data: { object: T } }
 
-/**
- * Verifică semnătura unui webhook Rivil: antetul `X-Rivil-Signature: t=<secunde>,v1=<hex>`, HMAC-SHA256 peste `<t>.<corp>`.
- * Un eveniment mai vechi de `toleranceSec` (implicit 5 minute) e refuzat, ca o cerere prinsă să nu poată fi retrimisă.
- */
+/** Checks `X-Rivil-Signature: t=<seconds>,v1=<hex>`, HMAC-SHA256 of `<t>.<body>`. Events older than `toleranceSec` (5 minutes) are refused, so they cannot be replayed. */
 export function verifyRivilSignature(body: string, header: string | null | undefined, secret: string, toleranceSec = 300, nowSec = Date.now() / 1000): boolean {
   if (!secret || !header) return false
   const m = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header.trim())
@@ -14,15 +11,12 @@ export function verifyRivilSignature(body: string, header: string | null | undef
   return timingSafeEqual(want, Buffer.from(m[2], 'hex'))
 }
 
-/** Semnătura pe care ar trimite-o ERP-ul (pentru teste și pentru verificarea locală a unui endpoint). */
+/** For tests and for checking an endpoint locally. */
 export function signRivilPayload(body: string, secret: string, nowSec = Math.floor(Date.now() / 1000)): string {
   return `t=${nowSec},v1=${createHmac('sha256', secret).update(`${nowSec}.${body}`).digest('hex')}`
 }
 
-/**
- * Handler pentru ruta de webhook a site-ului (`POST /api/hooks/rivil`): verifică semnătura, apoi cheamă `onEvent`.
- * Răspunde 401 la semnătură greșită și 204 după procesare.
- */
+/** 401 on a bad signature, 204 after processing. */
 export function rivilWebhookHandler(secret: string | (() => string), onEvent: (e: RivilEvent) => void | Promise<void>) {
   return async (request: Request): Promise<Response> => {
     const body = await request.text()

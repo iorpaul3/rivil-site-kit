@@ -5,17 +5,16 @@ import type { CourseQuote, QuizState } from '../courses.js'
 import { createRivilFetch, errorMessage, SiteError, type RivilFetch } from '../web.js'
 import { formText } from './texts.js'
 
-/** Cererile cursantului trec prin ruta site-ului `/api/rivil-courses/account` (sesiunea stă într-un cookie httpOnly). */
+/** Through the site route; the session is an httpOnly cookie. */
 export const coursesFetch: RivilFetch = createRivilFetch('/api/rivil-courses/account')
 
-/** Evenimentul trimis când o lecție devine terminată (din video, buton sau quiz), cu id-ul lecției. */
+/** Fired when a lesson becomes complete (video, button or quiz), with the lesson id. */
 export const LESSON_DONE_EVENT = 'rivil:lesson-done'
 
 const announceDone = (lessonId: string) => {
   if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(LESSON_DONE_EVENT, { detail: lessonId }))
 }
 
-/** Intrarea și contul nou al cursantului; după intrare, pagina se reîncarcă (sau `onSignedIn`). */
 export function useStudentAuth(o: { lang: string; fetcher?: RivilFetch; onSignedIn?: () => void }) {
   const f = o.fetcher ?? coursesFetch
   const [busy, setBusy] = useState(false)
@@ -38,7 +37,6 @@ export function useStudentAuth(o: { lang: string; fetcher?: RivilFetch; onSigned
   return {
     busy,
     error,
-    /** A plecat emailul pentru parolă. */
     sent,
     login: (email: string, password: string) => go('login', { email, password }, done),
     register(d: { name: string; email: string; password: string }) {
@@ -52,10 +50,7 @@ export function useStudentAuth(o: { lang: string; fetcher?: RivilFetch; onSigned
 
 export type StudentAuthState = ReturnType<typeof useStudentAuth>
 
-/**
- * Un curs: înscrierea la unul gratuit, prețul cu cupon și cumpărarea (cardul se plătește la procesatorul firmei, apoi omul
- * se întoarce la `returnUrl` cu `?comanda=<id>`).
- */
+/** Card payment happens at the processor, which returns to `returnUrl` with `?comanda=<id>`. */
 export function useCourse(o: { lang: string; courseId: string; quote?: CourseQuote | null; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? coursesFetch
   const [quote, setQuote] = useState(o.quote ?? null)
@@ -81,7 +76,6 @@ export function useCourse(o: { lang: string; courseId: string; quote?: CourseQuo
       if ((await run(() => f(`courses/${o.courseId}/enroll`, { method: 'POST' }))) !== null) window.location.reload()
     },
     applyCoupon: (code: string) => run(async () => setQuote(await f<CourseQuote>(`courses/${o.courseId}/price`, { query: { coupon: code.trim() } }))),
-    /** Cumpărarea: `buyer` pentru factură (nume, CUI pentru firmă, adresă). */
     async buy(buyer: { name: string; is_company: boolean; vat_code?: string; address?: string; city?: string }, returnUrl: string) {
       const r = await run(() => f<{ payment_url?: string | null; order_id: string }>(`courses/${o.courseId}/checkout`, { json: { coupon: quote?.coupon ?? null, buyer, success_url: returnUrl, cancel_url: returnUrl, attribution: currentAttribution() } }))
       if (!r) return
@@ -94,7 +88,7 @@ export function useCourse(o: { lang: string; courseId: string; quote?: CourseQuo
 
 export type CourseState = ReturnType<typeof useCourse>
 
-/** Progresul unei lecții: poziția în video și „terminată”. Se salvează doar pentru cine are cursul (`tracked`). */
+/** Saved only for students who own the course (`tracked`). */
 export function useLessonProgress(o: { lessonId: string; tracked: boolean; completed: boolean; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? coursesFetch
   const [done, setDone] = useState(o.completed)
@@ -123,7 +117,6 @@ export type QuizQuestion = { id: string; kind: 'single' | 'multiple' | 'boolean'
 export type QuizRun = { attempt_id: string | null; expires_at: string | null; questions: QuizQuestion[] }
 export type QuizResult = { percent: number | null; passed: boolean | null; pass_percent: number; questions: Array<{ id: string; prompt: string; points: number | null; max: number; correct?: unknown; explanation?: string }> }
 
-/** Quiz-ul unei lecții: pornire, răspunsuri, trimitere. Corectarea e pe server; trecerea lui termină lecția. */
 export function useQuiz(o: { lessonId: string; state: QuizState; enrolled: boolean; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? coursesFetch
   const [run, setRun] = useState<QuizRun | null>(null)
@@ -151,18 +144,16 @@ export function useQuiz(o: { lessonId: string; state: QuizState; enrolled: boole
     result,
     busy,
     error,
-    /** Toate încercările folosite. */
     noMore: o.enrolled && o.state.max_attempts !== null && used >= o.state.max_attempts,
     async start() {
       const data = await post<QuizRun>('start', {})
       if (!data) return
       setResult(null)
-      // la ordonare, ordinea primită e deja un răspuns de la care pornește cursantul
+      // for ordering questions the initial order is already an answer
       setAnswers(Object.fromEntries(data.questions.filter((q) => q.kind === 'order').map((q) => [q.id, (q.choices ?? []).map((c) => c.id)])))
       setRun(data)
     },
     set: (id: string, value: unknown) => setAnswers((a) => ({ ...a, [id]: value })),
-    /** Mută o variantă la ordonare (`-1` sus, `1` jos). */
     move(id: string, choiceId: string, dir: -1 | 1) {
       const order = [...((answers[id] as string[] | undefined) ?? question(id)?.choices?.map((c) => c.id) ?? [])]
       const i = order.indexOf(choiceId)

@@ -6,7 +6,6 @@ import { money } from '@rivil-solutions/site-kit/web'
 import { Button, Message, T } from './ui'
 import '@/styles/rivil-shop.css'
 
-/** Coșul: linii cu cantitate, cod de reducere, cât mai e până la transport gratuit și totalul. */
 export default function CartView({ initial, lang, shopPath, checkoutPath, productPath }: { initial: Cart; lang: string; shopPath: string; checkoutPath: string; productPath: string }) {
   const t = T(lang)
   const c = useCart({ lang, initial })

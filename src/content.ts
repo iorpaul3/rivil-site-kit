@@ -17,7 +17,7 @@ export type Entry = {
   fields: Record<string, unknown>
   published_at?: string
   locale: string
-  /** Aceeași intrare în alte limbi: limbă -> slug. */
+  /** The same entry in other languages: language -> slug. */
   locales?: Record<string, string>
 }
 export type MenuItem = { label: string; url: string; new_tab: boolean; children?: MenuItem[] }
@@ -26,7 +26,7 @@ export type ContentType = {
   label: string
   label_plural: string
   singleton: boolean
-  /** Adresa publică a intrărilor, de exemplu `/blog/{slug}`; `null` când tipul nu are pagini proprii. */
+  /** Public URL pattern, e.g. `/blog/{slug}`; `null` when the type has no pages. */
   url_pattern: string | null
   supports: string[]
   taxonomies: string[]
@@ -34,10 +34,9 @@ export type ContentType = {
 }
 export type SitemapItem = { path: string; updated_at: string; locales: Record<string, string> }
 
-/** Adresa unei intrări după tiparul tipului: `/blog/{slug}` + `salut` dă `/blog/salut`. */
 export const entryPath = (pattern: string, slug: string) => pattern.replace('{slug}', slug)
 
-/** Slug-ul din adresă, dacă adresa se potrivește cu tiparul (`/blog/{slug}` și `/blog/salut` dau `salut`); altfel `null`. */
+/** Slug of a path matching the pattern, otherwise `null`. */
 export function matchPattern(pattern: string, path: string): string | null {
   const i = pattern.indexOf('{slug}')
   if (i < 0) return null
@@ -49,7 +48,7 @@ export function matchPattern(pattern: string, path: string): string | null {
   return slug.includes('/') ? null : decodeURIComponent(slug)
 }
 
-/** Tipul și slug-ul pentru o adresă. Tiparele mai lungi (mai precise) au prioritate față de `/{slug}`. */
+/** Longer (more specific) patterns win over `/{slug}`. */
 export function resolvePath(types: ContentType[], path: string): { type: ContentType; slug: string } | null {
   const withPages = types.filter((t) => t.url_pattern && !t.singleton).sort((a, b) => b.url_pattern!.length - a.url_pattern!.length)
   for (const type of withPages) {
@@ -61,7 +60,6 @@ export function resolvePath(types: ContentType[], path: string): { type: Content
 
 const enc = encodeURIComponent
 
-/** Modulul Site (`/api/site/v1`): setări, meniuri, redirecturi, termeni, intrări, formulare. Citirile trec prin memoria clientului. */
 export function createContentApi(client: SiteClient) {
   const q = (locale?: string, extra?: Record<string, string | number | undefined>) => {
     const sp = new URLSearchParams()
@@ -72,11 +70,9 @@ export function createContentApi(client: SiteClient) {
   }
 
   return {
-    /** Tipurile de conținut ale site-ului, cu tiparul de adresă și câmpurile. */
     async types(): Promise<ContentType[]> {
       return (await client.get<{ items: ContentType[] }>('/types'))?.items ?? []
     },
-    /** Toate adresele publice indexabile, cu variantele pe limbi. */
     async sitemap(): Promise<{ domain: string | null; items: SitemapItem[] }> {
       const r = await client.get<{ domain: string | null; items: SitemapItem[] }>('/sitemap')
       return { domain: r?.domain ?? null, items: r?.items ?? [] }
@@ -84,7 +80,7 @@ export function createContentApi(client: SiteClient) {
     async settings(locale?: string): Promise<Record<string, Record<string, unknown>>> {
       return (await client.get<{ items: Record<string, Record<string, unknown>> }>(`/settings${q(locale)}`))?.items ?? {}
     },
-    /** Meniurile site-ului, după cheie (`header`, `footer`...). */
+    /** Menus by key (`header`, `footer`...). */
     async menus(locale?: string): Promise<Record<string, MenuItem[]>> {
       const r = await client.get<{ items: Array<{ key: string; items: MenuItem[] }> }>(`/menus${q(locale)}`)
       return Object.fromEntries((r?.items ?? []).map((m) => [m.key, m.items]))
@@ -99,23 +95,19 @@ export function createContentApi(client: SiteClient) {
     async terms(taxonomy: string, locale?: string): Promise<Term[]> {
       return (await client.get<{ items: Term[] }>(`/terms${q(locale, { taxonomy })}`))?.items ?? []
     },
-    /** Intrările unui tip (`page`, `post`...). `params`: `per_page`, `page`, filtre pe câmpuri, `sort`. */
+    /** `params`: `per_page`, `page`, field filters, `sort`. */
     async list(type: string, locale?: string, params: Record<string, string | number | undefined> = { per_page: 100 }): Promise<{ items: Entry[]; total: number }> {
       const r = await client.get<{ items: Entry[]; total?: number }>(`/entries/${enc(type)}${q(locale, params)}`)
       return { items: r?.items ?? [], total: r?.total ?? r?.items?.length ?? 0 }
     },
-    /** O intrare după slug; `null` dacă nu există sau nu e publicată. */
+    /** `null` when missing or unpublished. */
     async one(type: string, slug: string, locale?: string): Promise<Entry | null> {
       return (await client.get<{ item: Entry }>(`/entries/${enc(type)}/${enc(slug)}${q(locale)}`))?.item ?? null
     },
-    /** Căutare în conținutul public. */
     async search(text: string, locale?: string): Promise<Entry[]> {
       return (await client.call<{ items: Entry[] }>(`/search${q(locale, { q: text })}`))?.items ?? []
     },
-    /**
-     * Trimite un formular de pe site (Site, Cereri). Răspunsul vine așa cum l-a dat ERP-ul, ca ruta site-ului să-l poată da mai departe.
-     * `visitorIp` e obligatoriu în practică: limitele se aplică pe vizitator.
-     */
+    /** Returns the ERP response as it is, to pass it on. Always give `visitorIp`: the limits apply per visitor. */
     submitForm(form: string, body: Record<string, unknown>, o: Pick<RequestOptions, 'visitorIp'> = {}): Promise<Response> {
       return client.request(`/forms/${enc(form)}`, { method: 'POST', json: body, visitorIp: o.visitorIp })
     },

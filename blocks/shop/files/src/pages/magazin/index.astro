@@ -5,10 +5,7 @@ import { lp, t } from '@/lib/rivil'
 import { money, shop, struck, type Price } from '@/lib/shop'
 import '@/styles/rivil-shop.css'
 
-/**
- * Catalogul: categorii (cu subcategorii), căutare în nume, doar în stoc, sortare, 24 pe pagină.
- * Filtrele stau în adresă (`?c=&q=&stoc=1&sort=&p=`), ca o listă filtrată să se poată trimite cuiva.
- */
+/** Filters live in the URL (`?c=&q=&stoc=1&sort=&p=`), so a filtered list can be shared. */
 const PER_PAGE = 24
 const sp = Astro.url.searchParams
 const c = sp.get('c') ?? ''
@@ -36,7 +33,7 @@ const pages = Math.max(1, Math.ceil(items.length / PER_PAGE))
 const page = Math.min(pages, Math.max(1, Number(sp.get('p')) || 1))
 const shown = items.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
-/** Adresa listei cu un filtru schimbat; schimbarea unui filtru întoarce la prima pagină. */
+/** changing a filter goes back to the first page */
 const href = (patch: Record<string, string | null>) => {
   const next = new URLSearchParams(sp)
   next.delete('p')

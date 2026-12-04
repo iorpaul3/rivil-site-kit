@@ -1,6 +1,6 @@
 import type { SiteClient } from './client.js'
 
-/** Câmpurile pe care le folosesc blocurile; ERP-ul trimite mai multe, toate rămân în obiect. */
+/** Only the fields the blocks use; everything else the ERP sends stays on the object. */
 export type BookingService = { id: string; name: string; category?: string; description?: string; durationMinutes: number; price: number | null; specialistIds: string[] | null; locationIds: string[] }
 export type BookingField = { key: string; label: string; type: string; required?: boolean; enabled?: boolean; placeholder?: string; help?: string; options?: string[] }
 export type Consent = { key: string; text: string; required?: boolean; enabled?: boolean }
@@ -44,12 +44,8 @@ const qs = (o: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : ''
 }
 
-/**
- * Citirile modulelor pentru paginile randate pe server: catalogul de programări, joburile, chestionarul și peretele de recenzii, evenimentele.
- * Ce se schimbă de la minut la minut (locuri la eveniment, starea unei comenzi) nu trece prin memorie.
- */
+/** Reads for server-rendered pages. What changes by the minute (event seats, order status) is not cached. */
 export function createModulesApi(client: SiteClient) {
-  /** Fără memorie; `null` la 404. */
   const fresh = async <T>(path: string): Promise<T | null> => {
     const res = await client.request(path)
     if (res.status === 404) return null
@@ -59,25 +55,22 @@ export function createModulesApi(client: SiteClient) {
 
   return {
     booking: {
-      /** Serviciile, specialiștii, locațiile și formularul; `null` când programările online nu sunt pornite. */
+      /** `null` when online booking is off. */
       catalog: (lang?: string) => client.get<BookingCatalog>(`/booking${qs({ lang })}`),
     },
     careers: {
       list: async (lang?: string) => (await client.get<{ postings: JobSummary[]; intro?: unknown }>(`/careers${qs({ lang })}`))?.postings ?? [],
-      /** Jobul și formularul lui; `null` dacă s-a închis sau nu există. */
+      /** `null` when closed or missing. */
       job: (slug: string, lang?: string) => client.get<{ posting: Job; info: ApplyInfo }>(`/careers${qs({ job: slug, lang })}`),
-      /** Formularul de aplicare spontană; `null` dacă firma nu îl are pornit. */
       spontaneous: (lang?: string) => client.get<{ info: ApplyInfo }>(`/careers${qs({ spontaneous: 1, lang })}`),
     },
     reviews: {
-      /** Chestionarul deschis (fără invitație). */
       survey: (lang?: string) => client.get<ReviewSurvey>(`/reviews${qs({ open: 1, lang })}`),
-      /** Recenziile publicate de firmă; `null` când peretele nu e pornit. */
+      /** `null` when the review wall is off. */
       wall: (o: { lang?: string; page?: number; service?: string; employee?: string } = {}) => client.get<ReviewWall>(`/reviews/wall${qs(o)}`),
     },
     events: {
       list: async (lang?: string) => (await client.get<{ events: EventSummary[] }>(`/events${qs({ lang })}`))?.events ?? [],
-      /** Cu locurile de acum, deci fără memorie. */
       get: async (code: string, o: { lang?: string; access?: string; invite?: string } = {}) => (await fresh<{ event: EventDetail }>(`/events/${enc(code)}${qs(o)}`))?.event ?? null,
       order: async (token: string, lang?: string) => (await fresh<{ order: EventOrder }>(`/events/orders/${enc(token)}${qs({ lang })}`))?.order ?? null,
     },

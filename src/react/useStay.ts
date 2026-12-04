@@ -16,10 +16,9 @@ export type StayRoom = {
 }
 export type StayBooked = { number: string; typeName: string; checkIn: string; checkOut: string; total: number; transfer?: { amount: number; instructions: string } | null }
 
-/** Metodele care cer plată online se aleg doar când există `checkoutUrl`; formularul simplu le lasă la ERP. */
+/** Online payment methods are offered only with a `checkoutUrl`. */
 const ONLINE = new Set(['card', 'deposit'])
 
-/** Rezervarea de cazare fără aspect: nopți și oaspeți, camere libere cu preț, datele oaspetelui, confirmare sau plată. */
 export function useStay(o: { lang: string; nightsAhead?: number; fetcher?: RivilFetch }) {
   const f = o.fetcher ?? rivilFetch
   const start = addDays(new Date(), o.nightsAhead ?? 14)
@@ -74,7 +73,6 @@ export function useStay(o: { lang: string; nightsAhead?: number; fetcher?: Rivil
       setMethod(r?.options.find((x) => !ONLINE.has(x.method))?.method ?? r?.options[0]?.method ?? '')
       setError('')
     },
-    /** Metodele de plată pe care le poate alege oaspetele pentru camera aleasă. */
     methods: (picked?.options ?? []).filter((x) => !ONLINE.has(x.method)),
     method,
     setMethod,

@@ -3,23 +3,19 @@ import { visitorIp } from './visitor.js'
 
 const SESSION = 'X-Account-Session'
 
-/**
- * Cerere spre API-ul de cont (`/api/site/v1/account/<path>`), cu cheia portalului (clientul) și sesiunea clientului logat.
- * Răspunsul vine așa cum l-a dat ERP-ul.
- */
+/** Calls `/api/site/v1/account/<path>` with the portal key and the customer session. The ERP response is returned as it is. */
 export function accountRequest(client: SiteClient, path: string, r: RequestOptions & { session?: string | null } = {}): Promise<Response> {
   const { session, ...rest } = r
   return client.request(`/account/${path.replace(/^\/+/, '')}`, { ...rest, headers: { ...rest.headers, ...(session ? { [SESSION]: session } : {}) } })
 }
 
-/** GET pentru paginile randate pe server: `null` dacă sesiunea nu mai e validă sau ERP-ul nu răspunde. */
+/** For server-rendered pages: `null` when the session is no longer valid or the ERP does not answer. */
 export async function accountGet<T = unknown>(client: SiteClient, path: string, session: string, query = ''): Promise<T | null> {
   const res = await accountRequest(client, `${path}${query}`, { session }).catch(() => null)
   if (!res?.ok) return null
   return (await res.json()) as T
 }
 
-/** Ce are nevoie proxy-ul din cookie-urile cererii; `AstroCookies` se potrivește. */
 export type CookieJar = {
   get(name: string): { value: string } | undefined
   set(name: string, value: string, options: { httpOnly: boolean; sameSite: 'lax'; secure: boolean; path: string; maxAge: number }): void
@@ -28,27 +24,24 @@ export type CookieJar = {
 
 export type AccountRoute = {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  /** Calea din adresa site-ului (după `/api/<marcă>/account/`), de exemplu `/^me$/`. */
+  /** Path after `/api/<brand>/account/`, e.g. `/^me$/`. */
   path: RegExp
-  /** Calea din ERP, dacă diferă (`invite` -> `invite/accept`). */
+  /** ERP path, when different (`invite` -> `invite/accept`). */
   erp?: string
   /** Cere client logat. */
   session?: boolean
-  /** Deschide o sesiune (login, invitație): tokenul primit merge în cookie, nu în browser. */
+  /** Opens a session (login, invite): the token goes into the cookie, never to the browser. */
   opens?: boolean
-  /** Închide sesiunea. */
   closes?: boolean
-  /** Modifică datele clientului: trece prin `guard` (de exemplu contul demo, care rămâne cum e). */
+  /** Changes the customer data: goes through `guard` (e.g. to keep a demo account as it is). */
   changes?: boolean
-  /** Corpul cererii: JSON (implicit pentru POST, PUT, PATCH) sau fișiere (`multipart`). */
   body?: 'json' | 'multipart' | 'none'
-  /** Parametrii din adresă trec spre ERP: toți (`true`) sau doar cei aleși de funcție. */
+  /** Which query parameters reach the ERP: all (`true`) or the ones the function picks. */
   query?: true | ((url: URL) => string)
-  /** Răspunsul e un fișier (PDF, diplomă): trece ca atare, fără să fie citit ca JSON. */
+  /** The response is a file (PDF, diploma): passed through, not parsed. */
   file?: boolean
 }
 
-/** Intrarea, invitația, ieșirea și parola: aceleași pe orice portal. */
 export const AUTH_ROUTES: AccountRoute[] = [
   { method: 'POST', path: /^login$/, erp: 'login', opens: true },
   { method: 'POST', path: /^invite$/, erp: 'invite/accept', opens: true },
@@ -58,21 +51,15 @@ export const AUTH_ROUTES: AccountRoute[] = [
 ]
 
 export type AccountProxyOptions = {
-  /** Clientul creat cu cheia portalului. */
   client: SiteClient
-  /** Cookie-ul httpOnly cu sesiunea; fiecare portal are al lui, ca o sesiune să nu fie valabilă pe altul. */
+  /** httpOnly session cookie; one per portal, so a session is not valid on another. */
   cookie: string
   routes: AccountRoute[]
-  /** Adresele de pe care pot veni scrierile, pe lângă adresa cererii. Pune adresa publică a site-ului: în spatele unui proxy, Astro vede cererea pe `localhost`. */
+  /** Extra origins allowed to write. Add the public site address: behind a proxy Astro sees requests on `localhost`. */
   origins?: string[]
-  /**
-   * Se cheamă la fiecare cerere, înainte să plece spre ERP; un `Response` întors se dă vizitatorului, `null` lasă cererea să treacă.
-   * De exemplu contul demo, la rutele cu `changes`.
-   */
+  /** Runs before each request goes to the ERP; a returned `Response` goes to the visitor, `null` lets it through. */
   guard?: (c: { route: AccountRoute; path: string; session: string | null; request: Request }) => Promise<Response | null> | Response | null
-  /** Limita pentru fișiere încărcate (implicit 25 MB). */
   maxUploadBytes?: number
-  /** Cât ține sesiunea în cookie (implicit 30 de zile). */
   sessionMaxAgeSec?: number
 }
 
@@ -81,11 +68,7 @@ export type ProxyContext = { request: Request; path: string; cookies: CookieJar;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 const fail = (status: number, code: string, message: string) => json({ error: { code, message } }, status)
 
-/**
- * Proxy-ul contului de client: browserul vorbește doar cu site-ul, iar site-ul cheamă ERP-ul cu cheia portalului. Doar rutele din listă trec.
- * Tokenul de sesiune stă într-un cookie httpOnly; scrierile vin doar de pe adresele site-ului.
- * În Astro: `const proxy = accountProxy({...}); export const ALL = (c) => proxy({ request: c.request, path: c.params.path, cookies: c.cookies, clientAddress: c.clientAddress })`.
- */
+/** The browser talks only to the site; only listed routes pass and writes only from the site origins. In Astro: `export const ALL = (c) => proxy({ request: c.request, path: c.params.path, cookies: c.cookies, clientAddress: c.clientAddress })`. */
 export function accountProxy(o: AccountProxyOptions) {
   const maxUpload = o.maxUploadBytes ?? 25 * 1024 * 1024
   const maxAge = o.sessionMaxAgeSec ?? 60 * 60 * 24 * 30
@@ -103,7 +86,7 @@ export function accountProxy(o: AccountProxyOptions) {
 
     const kind = route.body ?? (['POST', 'PUT', 'PATCH'].includes(route.method) ? 'json' : 'none')
     const type = request.headers.get('content-type') ?? ''
-    // multipart se poate trimite și dintr-un formular străin, de aceea acolo originea e obligatorie
+    // multipart can be posted by a foreign form without CORS, so the origin is required there
     if (kind === 'multipart') {
       if (!origin || !type.startsWith('multipart/form-data')) return fail(415, 'invalid_body', 'multipart/form-data')
       if (!(Number(request.headers.get('content-length')) <= maxUpload)) return fail(413, 'too_large', 'Too large')

@@ -3,21 +3,16 @@ import { visitorIp } from './visitor.js'
 
 export type ProxyRoute = {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  /** Calea după `/api/rivil/`, aceeași ca în `/api/site/v1/`, de exemplu `/^booking\/hold$/`. */
+  /** Path after `/api/rivil/`, same as in `/api/site/v1/`. */
   path: RegExp
-  /** Corpul: JSON (implicit la scrieri), fișiere (`multipart`) sau nimic. */
   body?: 'json' | 'multipart' | 'none'
-  /** Răspunsul e un fișier (bilete PDF): trece ca atare. */
   file?: boolean
 }
 
 const R = (method: ProxyRoute['method'], path: RegExp, extra: Partial<ProxyRoute> = {}): ProxyRoute => ({ method, path, ...extra })
 const CODE = '[A-Za-z0-9_-]{1,64}'
 
-/**
- * Ce poate cere browserul prin site, pe module. Doar citiri publice și acțiunile unui vizitator (rezervă, aplică, comandă);
- * nimic din administrare. Lista se poate restrânge la modulele site-ului: `routes: [...MODULE_ROUTES.booking, ...MODULE_ROUTES.forms]`.
- */
+/** What a browser may ask through the site: public reads and visitor actions, nothing administrative. */
 export const MODULE_ROUTES = {
   forms: [R('POST', new RegExp(`^forms/${CODE}$`))],
   newsletter: [R('POST', /^newsletter$/)],
@@ -39,25 +34,16 @@ export const ALL_MODULE_ROUTES: ProxyRoute[] = Object.values(MODULE_ROUTES).flat
 
 export type SiteProxyOptions = {
   client: SiteClient
-  /** Implicit toate modulele din `MODULE_ROUTES`. */
   routes?: ProxyRoute[]
-  /**
-   * Adresele de pe care pot veni scrierile, pe lângă adresa cererii. Pune aici adresa publică a site-ului: în spatele unui proxy,
-   * Astro vede cererea pe `localhost`, iar fără ea browserul ar primi 403.
-   */
+  /** Extra origins allowed to write. Add the public site address: behind a proxy Astro sees requests on `localhost`. */
   origins?: string[]
-  /** Limita pentru fișiere (implicit 25 MB). */
   maxUploadBytes?: number
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 const fail = (status: number, code: string, message: string) => json({ error: { code, message } }, status)
 
-/**
- * Proxy-ul modulelor: browserul vorbește doar cu site-ul (fără CORS, fără cheie în pagină), site-ul cheamă `/api/site/v1` cu cheia de site.
- * Trec doar rutele din listă, cu adresa vizitatorului. Răspunsul nu se ține în memorie: locurile și orele libere trebuie să fie cele de acum.
- * În Astro (`src/pages/api/rivil/[...path].ts`): `const proxy = siteProxy({ client }); export const ALL = (c) => proxy({ request: c.request, path: c.params.path, clientAddress: c.clientAddress })`.
- */
+/** The browser talks only to the site (no CORS, no key in the page). In Astro (`src/pages/api/rivil/[...path].ts`): `export const ALL = (c) => proxy({ request: c.request, path: c.params.path, clientAddress: c.clientAddress })`. */
 export function siteProxy(o: SiteProxyOptions) {
   const routes = o.routes ?? ALL_MODULE_ROUTES
   const maxUpload = o.maxUploadBytes ?? 25 * 1024 * 1024
@@ -78,7 +64,7 @@ export function siteProxy(o: SiteProxyOptions) {
     let jsonBody: unknown
     let body: BodyInit | undefined
     if (kind === 'multipart') {
-      // un formular străin poate trimite multipart fără CORS: aici originea e obligatorie
+      // a foreign form can post multipart without CORS, so the origin is required here
       if (!origin || !type.startsWith('multipart/form-data')) return fail(415, 'invalid_body', 'multipart/form-data')
       if (!(Number(request.headers.get('content-length')) <= maxUpload)) return fail(413, 'too_large', 'Too large')
       body = await request.arrayBuffer()

@@ -4,7 +4,6 @@ import { useShopAccount } from '@rivil-solutions/site-kit/react'
 import { Button, Field, Message, T } from './ui'
 import '@/styles/rivil-shop.css'
 
-/** Intrarea în cont, contul nou și parola uitată. După intrare, pagina se reîncarcă cu comenzile clientului. */
 export default function ShopAccount({ lang }: { lang: string }) {
   const t = T(lang)
   const a = useShopAccount({ lang })
@@ -52,7 +51,6 @@ export default function ShopAccount({ lang }: { lang: string }) {
   )
 }
 
-/** Ieșirea din cont. */
 export function SignOut({ lang }: { lang: string }) {
   const a = useShopAccount({ lang })
   return <button className="link-btn" disabled={a.busy} onClick={() => void a.logout()} type="button">{T(lang)('Ieși din cont', 'Sign out')}</button>

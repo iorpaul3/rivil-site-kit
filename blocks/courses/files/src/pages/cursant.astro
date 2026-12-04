@@ -5,12 +5,12 @@ import { lang, lp, t } from '@/lib/rivil'
 import { courses, day } from '@/lib/courses'
 import '@/styles/rivil-courses.css'
 
-/** Contul cursantului: cursurile lui cu progresul; fără sesiune, intrarea. `?inapoi=` duce înapoi la pagina de unde a venit. */
+/** `?inapoi=` returns to the page the student came from. */
 const session = courses.session(Astro.cookies)
 const [me, mine] = session ? await Promise.all([courses.me(session), courses.myCourses(session)]) : [null, null]
 Astro.response.headers.set('Cache-Control', 'no-store')
 const back = Astro.url.searchParams.get('inapoi') ?? ''
-// doar adrese din site, ca linkul să nu poată trimite pe altă pagină
+// only paths of this site, so the link cannot send people elsewhere
 const next = /^\/[a-z0-9/_-]*$/i.test(back) && !back.startsWith('//') ? back : undefined
 ---
 <Base title={me ? t('Cursurile mele', 'My courses') : t('Intră în cont', 'Sign in')} noindex>

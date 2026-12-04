@@ -5,7 +5,7 @@ import { lang, lp, modules, t } from '@/lib/rivil'
 
 import '@/styles/rivil-blocks.css'
 
-/** Recenziile publicate (ERP, Recenzii, Perete) și formularul de recenzie. `?pagina=` dă paginile următoare. */
+/** `?pagina=` gives the next pages. */
 const page = Math.max(0, Number(Astro.url.searchParams.get('pagina')) - 1 || 0)
 const [wall, survey] = await Promise.all([modules.reviews.wall({ lang: lang(), page }).catch(() => null), modules.reviews.survey(lang()).catch(() => null)])
 const stars = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n))

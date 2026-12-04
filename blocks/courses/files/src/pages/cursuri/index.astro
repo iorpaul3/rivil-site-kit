@@ -4,7 +4,6 @@ import { lp, t } from '@/lib/rivil'
 import { accessText, courses, minutes, price } from '@/lib/courses'
 import '@/styles/rivil-courses.css'
 
-/** Catalogul de cursuri, cu prețul, numărul de lecții și, pentru cursantul logat, ce are deja. */
 const session = courses.session(Astro.cookies)
 const list = await courses.catalog(session)
 if (session) Astro.response.headers.set('Cache-Control', 'no-store')

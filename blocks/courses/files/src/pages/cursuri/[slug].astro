@@ -8,9 +8,8 @@ import { lang, lp, t } from '@/lib/rivil'
 import { accessText, courses, day, price, UUID } from '@/lib/courses'
 import '@/styles/rivil-courses.css'
 
-/** Pagina unui curs: descrierea, cuprinsul, cine predă și, în lateral, progresul sau înscrierea / cumpărarea. */
 const session = courses.session(Astro.cookies)
-// întoarcerea de la plată: starea comenzii se cere înaintea cursului, ca accesul abia dat să se vadă
+// back from payment: read the order before the course, so the new access shows
 const asked = Astro.url.searchParams.get('comanda') ?? ''
 const bought = session && UUID.test(asked) ? await courses.order(asked, session) : null
 const [course, me] = await Promise.all([courses.courseBySlug(Astro.params.slug ?? '', session), courses.me(session)])
