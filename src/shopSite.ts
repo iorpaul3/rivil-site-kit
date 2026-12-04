@@ -1,3 +1,4 @@
+import { visitAttribution } from './analytics.js'
 import type { CookieJar } from './account.js'
 import { RivilApiError } from './client.js'
 import type { ShopApi, ShopData } from './shop.js'
@@ -179,6 +180,7 @@ export function shopSite(o: ShopSiteOptions) {
           ...(company ? { billing_same_as_shipping: false, billing_address: { ...shipping, company: str(b.company, 160), cui: str(b.cui, 20) } } : { billing_same_as_shipping: true }),
           customer_note: str(b.note, 500) || undefined,
           consent: { terms: b.terms === true, marketing: b.marketing === true },
+          attribution: visitAttribution(b),
           success_url: done.href,
           cancel_url: back.href,
         },

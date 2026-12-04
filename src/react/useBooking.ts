@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { currentAttribution } from '../analytics.js'
 import type { BookingCatalog, BookingField, Consent, Slot } from '../modules.js'
 import { addDays, bookingPlan, errorMessage, firstMissing, groupByDay, isoDay, rivilFetch, type BookingStep, type RivilFetch } from '../web.js'
 import { formText } from './texts.js'
@@ -143,7 +144,7 @@ export function useBooking(o: UseBookingOptions) {
       if (firstMissing(consentList, (x) => consents[x.key])) return setError(formText(o.lang, 'consents'))
       setBusy(true)
       try {
-        const out = await f<{ start: string; message?: string }>('booking', { json: { holdToken: hold.token, answers, consents, website: trap, lang: o.lang } })
+        const out = await f<{ start: string; message?: string }>('booking', { json: { holdToken: hold.token, answers, consents, website: trap, lang: o.lang, attribution: currentAttribution() } })
         setDone({ start: out.start, message: out.message })
       } catch (e) {
         setError(errorMessage(e))

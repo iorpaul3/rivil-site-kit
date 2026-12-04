@@ -1,3 +1,4 @@
+import { currentAttribution } from '../analytics.js'
 import { useCallback, useRef, useState } from 'react'
 
 import type { CourseQuote, QuizState } from '../courses.js'
@@ -82,7 +83,7 @@ export function useCourse(o: { lang: string; courseId: string; quote?: CourseQuo
     applyCoupon: (code: string) => run(async () => setQuote(await f<CourseQuote>(`courses/${o.courseId}/price`, { query: { coupon: code.trim() } }))),
     /** Cumpărarea: `buyer` pentru factură (nume, CUI pentru firmă, adresă). */
     async buy(buyer: { name: string; is_company: boolean; vat_code?: string; address?: string; city?: string }, returnUrl: string) {
-      const r = await run(() => f<{ payment_url?: string | null; order_id: string }>(`courses/${o.courseId}/checkout`, { json: { coupon: quote?.coupon ?? null, buyer, success_url: returnUrl, cancel_url: returnUrl } }))
+      const r = await run(() => f<{ payment_url?: string | null; order_id: string }>(`courses/${o.courseId}/checkout`, { json: { coupon: quote?.coupon ?? null, buyer, success_url: returnUrl, cancel_url: returnUrl, attribution: currentAttribution() } }))
       if (!r) return
       const back = new URL(returnUrl)
       back.searchParams.set('comanda', r.order_id)

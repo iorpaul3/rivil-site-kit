@@ -1,3 +1,4 @@
+import { currentAttribution } from '../analytics.js'
 import { useState } from 'react'
 
 import type { EventDetail, TicketType } from '../modules.js'
@@ -74,7 +75,7 @@ export function useEventCheckout(o: { event: Pick<EventDetail, 'code' | 'currenc
       setBusy(true)
       try {
         const out = await f<{ order_token: string; status: string; payment_url: string | null }>(`events/${encodeURIComponent(e.code)}/orders`, {
-          json: { ...buyer, lines, answers, coupon: coupon || undefined, accessCode: o.access, invite: o.invite, lang: o.lang, success_url: absolute(o.successPath), cancel_url: window.location.href },
+          json: { ...buyer, lines, answers, coupon: coupon || undefined, accessCode: o.access, invite: o.invite, lang: o.lang, success_url: absolute(o.successPath), cancel_url: window.location.href, attribution: currentAttribution() },
         })
         window.location.href = out.payment_url ?? `${absolute(o.successPath)}?order_token=${encodeURIComponent(out.order_token)}`
       } catch (x) {

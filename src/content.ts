@@ -1,4 +1,5 @@
 import type { RequestOptions, SiteClient } from './client.js'
+import type { Experiment } from './experiments.js'
 import { redirectMap, type Redirect } from './seo.js'
 
 export type Img = { id: string; url: string; width: number | null; height: number | null; alt: string | null }
@@ -87,6 +88,10 @@ export function createContentApi(client: SiteClient) {
     async menus(locale?: string): Promise<Record<string, MenuItem[]>> {
       const r = await client.get<{ items: Array<{ key: string; items: MenuItem[] }> }>(`/menus${q(locale)}`)
       return Object.fromEntries((r?.items ?? []).map((m) => [m.key, m.items]))
+    },
+    /** A/B experiments of the site (Rivil Analytics), for `assignVariant`. */
+    async experiments(): Promise<Experiment[]> {
+      return (await client.get<{ items: Experiment[] }>('/experiments'))?.items ?? []
     },
     async redirects(): Promise<Map<string, Redirect>> {
       return redirectMap((await client.get<{ items: Redirect[] }>('/redirects'))?.items ?? [])

@@ -1,3 +1,4 @@
+import { currentVisitId } from '../analytics.js'
 import { useState } from 'react'
 
 import { addDays, errorMessage, isEmail, isoDay, rivilFetch, type RivilFetch } from '../web.js'
@@ -91,7 +92,7 @@ export function useStay(o: { lang: string; nightsAhead?: number; fetcher?: Rivil
       setBusy(true)
       try {
         const out = await f<StayBooked & { checkoutUrl?: string }>('stay/reserve', {
-          json: { rooms: [{ typeId: picked.typeId, adults, children }], checkIn, checkOut, name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim(), notes: guest.notes.trim(), paymentMethod: method || 'on_site', lang: o.lang },
+          json: { rooms: [{ typeId: picked.typeId, adults, children }], checkIn, checkOut, name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim(), notes: guest.notes.trim(), paymentMethod: method || 'on_site', lang: o.lang, attribution: { visit_id: currentVisitId() ?? undefined } },
         })
         if (out.checkoutUrl) window.location.href = out.checkoutUrl
         else setBooked(out)

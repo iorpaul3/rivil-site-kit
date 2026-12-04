@@ -33,6 +33,7 @@ To start a new site, use the starter: [rivil-site-template](https://github.com/i
 - `imageAt`, `imageWidths` and `@rivil-solutions/site-kit/astro-image`: Gallery images at the right width, with no processing on the server.
 - `sitemapXml`, `robotsTxt`, `matchRedirect`: SEO and the redirects set in the ERP.
 - `consentScriptUrl`: the Rivil Consent banner.
+- `analyticsScriptUrl`: Rivil Analytics (cookieless statistics), see below.
 - `createShopApi`: the shop (catalog, cart, shipping, checkout, customer account, gift cards, returns), with the language in the URL, `purgeChanged` for the `shop.changed` webhook and `warmProducts()` to load the whole catalog into memory at startup.
 - `accountProxy` + `AUTH_ROUTES`: the customer account (portal) through the site, with the session in an httpOnly cookie and only the allowed routes.
 - `shopSite`: the shop seen from the browser (cart in a cookie, discount code, shipping quote, checkout, customer account), behind one site route, with the free-shipping threshold computed in `cartView`.
@@ -109,6 +110,26 @@ export const POST = ({ request }) => rivilWebhookHandler(process.env.ERP_WEBHOOK
 // astro.config.mjs
 export default defineConfig({ image: { service: { entrypoint: '@rivil-solutions/site-kit/astro-image' } } })
 ```
+
+## Statistics and A/B tests (Rivil Analytics)
+
+Put the script in `<head>`: `<script defer src={analyticsScriptUrl(key)}></script>` (the `ak_...` key is public).
+
+**Which visit an order came from.** `useCart`/`useCheckout`, `useStay`, `useBooking`, `useEventCheckout` and `useCourses` send it on their own, and the shop BFF passes it on with `visitAttribution`. For a form of your own, wrap the body: `JSON.stringify(withVisit(data))`. For other endpoints that take an `attribution` object (account subscriptions), send `attribution: currentAttribution()`.
+
+**Videos.** Add `data-rivil-video={video.id}` to the `<video>` or to the box of a YouTube/Vimeo embed, with the id from the ERP gallery.
+
+**404 pages.** Add `<meta name="rivil:status" content="404">`, so the ERP can suggest redirects.
+
+**A/B tests** are applied on the server, so nothing flickers:
+
+```ts
+const experiments = await content.experiments()
+const hero = assignVariant(experiments, 'home-title', visitorFromCookie(Astro.request.headers.get('cookie')))
+// <h1 {...hero.attrs}>{hero.text('title', 'Our title')}</h1>
+```
+
+Only visitors who accepted statistics (the `rv_vid` cookie) are split and measured; the others get the page as it is. Do not cache such pages publicly.
 
 ## Development
 

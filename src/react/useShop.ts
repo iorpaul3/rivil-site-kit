@@ -1,3 +1,4 @@
+import { currentVisitId } from '../analytics.js'
 import { useEffect, useRef, useState } from 'react'
 
 import type { Cart, ShippingQuote } from '../shopSite.js'
@@ -167,7 +168,7 @@ export function useCheckout(o: { lang: string; payment: string[]; prefill?: Part
       setBusy(true)
       setErrors({})
       try {
-        const r = await f<{ redirect: string }>('checkout', { json: { ...form, idempotency_key: idem.current }, query: { lang: o.lang } })
+        const r = await f<{ redirect: string }>('checkout', { json: { ...form, idempotency_key: idem.current, visit_id: currentVisitId() ?? undefined }, query: { lang: o.lang } })
         window.location.assign(r.redirect)
         return true
       } catch (e) {
