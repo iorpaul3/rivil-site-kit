@@ -117,6 +117,19 @@ Put the script in `<head>`: `<script defer src={analyticsScriptUrl(key)}></scrip
 
 **Which visit an order came from.** `useCart`/`useCheckout`, `useStay`, `useBooking`, `useEventCheckout` and `useCourses` send it on their own, and the shop BFF passes it on with `visitAttribution`. For a form of your own, wrap the body: `JSON.stringify(withVisit(data))` (import it from `@rivil-solutions/site-kit/web` in browser code). For other endpoints that take an `attribution` object (account subscriptions), send `attribution: currentAttribution()`.
 
+**Counting visitors who do not accept statistics.** The script only runs after consent. Your server can still count page views, with nothing running in the browser. In `src/middleware.ts`, after the response:
+
+```ts
+if (res.headers.get('content-type')?.startsWith('text/html'))
+  void reportPageview(ctx.request, { key: process.env.ANALYTICS_SERVER_KEY, siteUrl: process.env.PUBLIC_SITE_URL!, ip: visitorIp(ctx.request, () => ctx.clientAddress), status: res.status })
+```
+
+The key is the site's *server* key (`an_live_...`) from Rivil Analytics. Prerendered pages do not run middleware, so they are not counted this way. Mention it in your privacy policy.
+
+Bots are left out: besides the user agent, `reportPageview` passes on the headers every browser sends on its own (`Accept-Language`, `Sec-Fetch-Dest`, `Sec-CH-UA`), and a request without them is counted as a bot. If you write your own integration, send them as `X-Rivil-Accept-Language`, `X-Rivil-Sec-Fetch-Dest` and `X-Rivil-Sec-CH-UA`.
+
+Visitors who refused statistics in the banner are counted as page views only, with no identifier and no visit (`reportPageview` sends `X-Rivil-Choice: refused`; `consentChoice(cookie)` tells you the choice). Browsers sending Global Privacy Control (`Sec-GPC: 1`) or Do Not Track (`DNT: 1`) are not counted at all.
+
 **Videos.** Add `data-rivil-video={video.id}` to the `<video>` or to the box of a YouTube/Vimeo embed, with the id from the ERP gallery.
 
 **404 pages.** Add `<meta name="rivil:status" content="404">`, so the ERP can suggest redirects.

@@ -1,6 +1,6 @@
 {
   "name": "@rivil-solutions/site-kit",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Client for the Rivil site API (/api/site/v1): content, modules, cache cleared by webhook, images, languages, sitemap, blocks for the starter.",
   "type": "module",
   "license": "MIT",
