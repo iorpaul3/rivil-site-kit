@@ -7,6 +7,7 @@ export { createContentApi, entryPath, matchPattern, resolvePath, type ContentTyp
 export { createI18n, type I18nOptions } from './i18n.js'
 export { imageAt, imageWidths, isErpImage, THUMB_UP_TO, THUMB_WIDTH, FULL_WIDTH } from './images.js'
 export { sitemapXml, sitemapResponse, robotsTxt, redirectMap, redirectKey, matchRedirect, type SitemapEntry, type Redirect } from './seo.js'
+export { wantsMarkdown, pageOfMarkdownPath, markdownPathOf, htmlToMarkdown, entryMarkdown, faqOf, faqMarkdown, llmsTxt, contactOf, organizationLd, faqLd, articleLd, jsonLd, type Contact, type Faq, type LlmsSection, type MarkdownOptions } from './ai.js'
 export { consentScriptUrl, CONSENT_ORIGIN } from './consent.js'
 export { analyticsScriptUrl, ANALYTICS_ORIGIN, cleanVisitId, currentAttribution, consentChoice, currentVisitId, hasAnalyticsConsent, reportPageview, visitAttribution, withVisit, type ReportPageviewOptions } from './analytics.js'
 export { visitorIp, VISITOR_HEADER } from './visitor.js'

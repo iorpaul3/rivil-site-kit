@@ -111,6 +111,18 @@ export const POST = ({ request }) => rivilWebhookHandler(process.env.ERP_WEBHOOK
 export default defineConfig({ image: { service: { entrypoint: '@rivil-solutions/site-kit/astro-image' } } })
 ```
 
+## AI assistants
+
+The same content, in the formats assistants read. All pure functions: your routes load the data, these turn it into text.
+
+- `wantsMarkdown(accept)`, `pageOfMarkdownPath(path)`, `markdownPathOf(path)`: serve `/page.md`, or Markdown at the same address for `Accept: text/markdown`.
+- `entryMarkdown(entry, { url, fields })`, `htmlToMarkdown(html)`. Custom fields are included only when listed: a field the page does not show must not become public.
+- `llmsTxt({ name, summary, sections })` for `/llms.txt`.
+- `faqOf(entries)`, `faqMarkdown`, `faqLd`: a questions type (title = question, body = answer).
+- `contactOf(settings)`, `organizationLd`, `articleLd`, `jsonLd(graph)`: schema.org data, safe to put in a `<script type="application/ld+json">`.
+
+Show assistants what visitors see. Different content for bots is cloaking and search engines penalise it.
+
 ## Statistics and A/B tests (Rivil Analytics)
 
 Put the script in `<head>`: `<script defer src={analyticsScriptUrl(key)}></script>` (the `ak_...` key is public).
