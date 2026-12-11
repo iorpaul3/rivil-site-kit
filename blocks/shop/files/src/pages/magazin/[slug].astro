@@ -1,9 +1,11 @@
 ---
+import { productLd } from '@rivil-solutions/site-kit'
+
 import Base from '@/layouts/Base.astro'
 import NotFound from '@/components/NotFound.astro'
 import ProductView, { type ProductData } from '@/components/rivil/ProductView'
 import ShopBar from '@/components/rivil/ShopBar.astro'
-import { lang, lp, t } from '@/lib/rivil'
+import { lang, lp, siteUrl, t } from '@/lib/rivil'
 import { shop } from '@/lib/shop'
 import '@/styles/rivil-shop.css'
 
@@ -17,7 +19,7 @@ const facts = Object.entries((p?.attributes ?? {}) as Record<string, string>)
 const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n))
 ---
 {p ? (
-  <Base title={p.seo?.title ?? p.title} description={p.seo?.description ?? p.short_description} image={p.seo?.image_url ?? p.images?.[0]?.url}>
+  <Base title={p.seo?.title ?? p.title} description={p.seo?.description ?? p.short_description} image={p.seo?.image_url ?? p.images?.[0]?.url} markdown schema={[productLd(p, { url: siteUrl() + lp(`/magazin/${slug}`), rating: { average, count } })]}>
     <ShopBar />
     <article class="wrap">
       <p class="muted"><a href={lp('/magazin')}>{t('Magazin', 'Shop')}</a>{p.collections?.[0] && <> / <a href={lp(`/magazin?c=${encodeURIComponent(p.collections[0].slug)}`)}>{p.collections[0].name}</a></>}</p>

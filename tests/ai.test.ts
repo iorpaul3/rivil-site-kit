@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { contactOf, entryMarkdown, faqOf, htmlToMarkdown, jsonLd, llmsTxt, markdownPathOf, organizationLd, pageOfMarkdownPath, wantsMarkdown } from '../src/ai.js'
+import { contactOf, entryMarkdown, faqOf, htmlToMarkdown, jsonLd, llmsTxt, markdownPathOf, organizationLd, pageOfMarkdownPath, wantsMarkdown, productLd, productMarkdown, productPrice, pageToMarkdown, withMarkdownLink } from '../src/ai.js'
 import type { Entry } from '../src/content.js'
 
 const entry = (over: Partial<Entry> = {}): Entry => ({ id: '1', slug: 'despre', path: '/despre', title: 'Despre noi', excerpt: 'Pe scurt.', featured_image: null, terms: {}, fields: {}, locale: 'ro', ...over })
@@ -71,5 +71,42 @@ describe('llms.txt and schema', () => {
   it('skips questions without an answer and cannot close the script tag', () => {
     expect(faqOf([entry({ title: 'Q?', body: '<p>R.</p>' }), entry({ title: 'Gol?', excerpt: null, body: '' })])).toEqual([{ question: 'Q?', answer: 'R.' }])
     expect(jsonLd([{ name: '</script>' }])).not.toContain('</script>')
+  })
+})
+
+describe('products', () => {
+  const variant = (amount: number | null, in_stock: boolean, sku = 'A') => ({ sku, in_stock, available_qty: 7, price: { amount, currency: 'RON' }, options: {} })
+  const base = { title: 'Cana', short_description: 'Din ceramica', images: [{ url: 'https://x/1.jpg' }], options: [{ name: 'Culoare', values: ['alb', 'negru'] }], attributes: { Material: 'ceramica' }, custom: { cost: 'SECRET' } }
+
+  it('shows price from the cheapest variant, without quantities or custom fields', () => {
+    const md = productMarkdown({ ...base, variants: [variant(40, false), variant(55, true)] }, { url: 'https://x/magazin/cana' })
+    expect(md).toContain('Preț: de la 40 RON')
+    expect(md).toContain('Disponibilitate: în stoc')
+    expect(md).toContain('- Culoare: alb, negru')
+    expect(md).not.toContain('SECRET')
+    expect(md).not.toContain('7')
+  })
+  it('builds one offer, a range, or none', () => {
+    expect(productLd({ ...base, variants: [variant(40, true)] }, { url: 'u' })).toMatchObject({ sku: 'A', offers: { '@type': 'Offer', price: 40, availability: 'https://schema.org/InStock' } })
+    expect(productLd({ ...base, variants: [variant(40, false), variant(55, false)] }, { url: 'u' }).offers).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 40, highPrice: 55, availability: 'https://schema.org/OutOfStock' })
+    expect(productLd({ ...base, variants: [variant(null, true)] }, { url: 'u', rating: { average: 0, count: 0 } })).not.toHaveProperty('offers')
+  })
+  it('reads list items too', () => {
+    expect(productPrice({ has_variants: true, price: { amount: 10, currency: 'EUR' } })).toBe('from 10 EUR')
+  })
+})
+
+describe('pageToMarkdown', () => {
+  const html = '<html lang="ro"><head><title>Despre</title><meta name="description" content="Pe scurt"></head><body><header>meniu</header><main id="m"><a href="/"><img src="l.png" alt="Logo"></a><nav><a href="/x">x</a></nav><h1>Despre noi</h1><script>var a="</main>"</script><a href="/camere"><div><h2>Camere</h2><p>Cinci camere</p></div></a><form><button>Trimite</button></form><svg><title>icon</title></svg></main><footer>subsol</footer></body></html>'
+  it('keeps the content of main, without controls', () => {
+    const md = pageToMarkdown(html, { url: 'https://x.ro/despre' })
+    expect(md).toContain('# Despre noi')
+    expect(md).toContain('Cinci camere')
+    expect(md).toContain('[Camere](https://x.ro/camere)')
+    expect(md).toContain('language: ro')
+    for (const noise of ['meniu', 'subsol', 'Logo', '[](', '[ ](', 'Trimite', 'icon', 'var a']) expect(md).not.toContain(noise)
+  })
+  it('adds the alternate link once, in head', () => {
+    expect(withMarkdownLink('<head></head>', '/a.md')).toBe('<head><link rel="alternate" type="text/markdown" href="/a.md"></head>')
   })
 })

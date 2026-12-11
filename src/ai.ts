@@ -68,6 +68,9 @@ export function htmlToMarkdown(html: string, base?: string): string {
     if (/^h[1-6]$/.test(tag)) out += close ? '\n\n' : `\n\n${'#'.repeat(Number(tag[1]))} `
     else if (tag === 'p' || tag === 'div' || tag === 'blockquote' || tag === 'table' || tag === 'figure') out += '\n\n'
     else if (tag === 'br') out += '\n'
+    else if (tag === 'dl') out += '\n'
+    else if (tag === 'dt' && !close) out += '\n- '
+    else if (tag === 'dd' && !close) out += ': '
     else if (tag === 'ul' || tag === 'ol') {
       if (close) lists.pop()
       else lists.push({ ordered: tag === 'ol', n: 0 })
@@ -224,3 +227,123 @@ export function articleLd(entry: Entry, o: { url: string; publisher?: string }) 
 
 /** Content of a `<script type="application/ld+json">`; `<` is escaped so ERP text cannot close the tag. */
 export const jsonLd = (graph: object[]): string => JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
+
+/** A product as the ERP returns it: from the product page (`variants`) or from the catalogue list (`price`). */
+export type AiProduct = Record<string, any>
+
+type Offer = { amount: number; currency: string; available: boolean }
+
+const offersOf = (p: AiProduct): Offer[] =>
+  ((p.variants ?? [p]) as AiProduct[])
+    .filter((v) => typeof v.price?.amount === 'number')
+    .map((v) => ({ amount: v.price.amount, currency: v.price.currency, available: v.in_stock !== false }))
+
+/** `99 RON`, `from 99 RON` when variants differ, empty for products priced on request. */
+export function productPrice(p: AiProduct, from = 'from'): string {
+  const offers = offersOf(p)
+  if (!offers.length) return ''
+  const low = Math.min(...offers.map((o) => o.amount))
+  const several = offers.some((o) => o.amount !== low) || (!p.variants && p.has_variants)
+  return `${several ? `${from} ` : ''}${low} ${offers[0].currency}`
+}
+
+const PRODUCT_TEXT = {
+  ro: { price: 'Preț', from: 'de la', stock: 'Disponibilitate', yes: 'în stoc', no: 'stoc epuizat', options: 'Variante', facts: 'Detalii', onRequest: 'la cerere' },
+  en: { price: 'Price', from: 'from', stock: 'Availability', yes: 'in stock', no: 'out of stock', options: 'Options', facts: 'Details', onRequest: 'on request' },
+}
+
+/** What the product page shows: price, availability, options, description and attributes. Not custom fields or stock quantities. */
+export function productMarkdown(p: AiProduct, o: { url: string; lang?: string }): string {
+  const t = o.lang === 'en' ? PRODUCT_TEXT.en : PRODUCT_TEXT.ro
+  const offers = offersOf(p)
+  const available = ((p.variants ?? [p]) as AiProduct[]).some((v) => v.in_stock !== false)
+  const options = ((p.options ?? []) as AiProduct[]).filter((x) => x.values?.length).map((x) => `- ${x.name}: ${x.values.join(', ')}`)
+  const facts = Object.entries((p.attributes ?? {}) as Record<string, string>).map(([k, v]) => `- ${k}: ${v}`)
+  return (
+    [
+      ['---', `title: ${JSON.stringify(p.title)}`, `url: ${o.url}`, '---'].join('\n'),
+      `# ${p.title}`,
+      p.short_description?.trim(),
+      `- ${t.price}: ${offers.length ? productPrice(p, t.from) : t.onRequest}\n- ${t.stock}: ${available ? t.yes : t.no}`,
+      options.length ? `## ${t.options}\n\n${options.join('\n')}` : '',
+      p.description ? htmlToMarkdown(p.description, o.url) : '',
+      facts.length ? `## ${t.facts}\n\n${facts.join('\n')}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n') + '\n'
+  )
+}
+
+/** schema.org `Product`; products priced on request get no offer. Pass `rating` only if the page shows reviews. */
+export function productLd(p: AiProduct, o: { url: string; rating?: { average: number; count: number } | null }) {
+  const offers = offersOf(p)
+  const amounts = offers.map((x) => x.amount)
+  const low = Math.min(...amounts)
+  const high = Math.max(...amounts)
+  const availability = `https://schema.org/${offers.some((x) => x.available) ? 'InStock' : 'OutOfStock'}`
+  const images = ((p.images ?? []) as AiProduct[]).map((i) => i.url).filter(Boolean)
+  const description = p.short_description?.trim() || htmlToMarkdown(p.description ?? '').slice(0, 500)
+  const sku = p.variants?.length === 1 ? p.variants[0].sku : undefined
+  return {
+    '@type': 'Product',
+    name: p.title,
+    url: o.url,
+    ...(description && { description }),
+    ...(images.length > 0 && { image: images }),
+    ...(sku && { sku }),
+    ...(offers.length > 0 && {
+      offers:
+        low === high
+          ? { '@type': 'Offer', price: low, priceCurrency: offers[0].currency, availability, url: o.url }
+          : { '@type': 'AggregateOffer', lowPrice: low, highPrice: high, offerCount: offers.length, priceCurrency: offers[0].currency, availability },
+    }),
+    ...(o.rating && o.rating.count > 0 && { aggregateRating: { '@type': 'AggregateRating', ratingValue: o.rating.average, reviewCount: o.rating.count } }),
+  }
+}
+
+const attrs = `(?:"[^"]*"|'[^']*'|[^'">])*`
+/** Parts of a rendered page that are controls or decoration, not content. Scripts go first: they can contain closing tags. */
+const CHROME = ['script', 'style', 'template', 'noscript', 'svg', 'nav', 'form', 'dialog', 'select', 'button']
+
+const plain = (html: string) => decode(html.replace(new RegExp(`<${attrs}>`, 'g'), ' ')).replace(/\s+/g, ' ').trim()
+
+/**
+ * Markdown of a whole rendered page (a custom design, without a content model behind it): the `<main>` part,
+ * without navigation, forms and icons. It says exactly what the visitor sees.
+ */
+export function pageToMarkdown(html: string, o: { url: string }): string {
+  const head = (re: RegExp) => decode(re.exec(html)?.[1] ?? '').trim()
+  const title = head(/<title[^>]*>([\s\S]*?)<\/title>/i)
+  const description = head(/<meta\s+name="description"\s+content="([^"]*)"/i)
+  const lang = head(/<html[^>]*\slang="([^"]*)"/i)
+
+  let body = new RegExp(`<main\\b${attrs}>([\\s\\S]*)</main>`, 'i').exec(html)?.[1] ?? new RegExp(`<body\\b${attrs}>([\\s\\S]*)</body>`, 'i').exec(html)?.[1] ?? html
+  body = body.replace(/<!--[\s\S]*?-->/g, '')
+  for (const tag of CHROME) body = body.replace(new RegExp(`<${tag}\\b${attrs}>[\\s\\S]*?</${tag}>`, 'gi'), ' ')
+  body = body.replace(new RegExp(`<(span|i|div)\\b${attrs}\\saria-hidden="true"${attrs}>[^<]*</\\1>`, 'gi'), ' ')
+  // a link around a whole card is not valid Markdown: keep the card, then link its heading
+  body = body.replace(new RegExp(`<a\\b(${attrs})>([\\s\\S]*?)</a>`, 'gi'), (all, a: string, inner: string) => {
+    if (!/<(h[1-6]|p|div|li|figure|article)\b/i.test(inner)) return all
+    const href = /\shref="([^"]*)"/i.exec(a)?.[1]
+    if (!href) return inner
+    const heading = plain(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(inner)?.[1] ?? '')
+    if (heading) return `${inner}<p><a href="${href}">${heading}</a></p>`
+    const label = plain(inner.replace(/<\/(span|strong|b|div|p)>/gi, '$& '))
+    return label ? `<p><a href="${href}">${label.slice(0, 120)}</a></p>` : ' '
+  })
+
+  // photos are described for screen readers, not shown as text
+  body = body.replace(new RegExp(`<img\\b${attrs}>`, 'gi'), ' ')
+
+  const text = htmlToMarkdown(body, o.url)
+    .replace(/\[\s*\]\([^)]*\)/g, '') // links around a removed logo or icon
+    .replace(/\)\[/g, ') [')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  const front = ['---', `title: ${JSON.stringify(title)}`, `url: ${o.url}`, ...(lang ? [`language: ${lang}`] : []), '---'].join('\n')
+  return [front, /^# /m.test(text) ? '' : title && `# ${title}`, description, text].filter(Boolean).join('\n\n') + '\n'
+}
+
+/** Announces the `.md` version of a page in its `<head>`. */
+export const withMarkdownLink = (html: string, href: string): string =>
+  html.replace('</head>', () => `<link rel="alternate" type="text/markdown" href="${href.replace(/"/g, '&quot;')}"></head>`)

@@ -119,6 +119,8 @@ The same content, in the formats assistants read. All pure functions: your route
 - `entryMarkdown(entry, { url, fields })`, `htmlToMarkdown(html)`. Custom fields are included only when listed: a field the page does not show must not become public.
 - `llmsTxt({ name, summary, sections })` for `/llms.txt`.
 - `faqOf(entries)`, `faqMarkdown`, `faqLd`: a questions type (title = question, body = answer).
+- `productMarkdown(product, { url, lang })`, `productLd(product, { url, rating })`, `productPrice(product)`: price, availability and options of shop products.
+- `pageToMarkdown(html, { url })`, `withMarkdownLink(html, href)`: for custom pages with no content model behind them, convert the rendered HTML in your middleware.
 - `contactOf(settings)`, `organizationLd`, `articleLd`, `jsonLd(graph)`: schema.org data, safe to put in a `<script type="application/ld+json">`.
 
 Show assistants what visitors see. Different content for bots is cloaking and search engines penalise it.
