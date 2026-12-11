@@ -94,6 +94,7 @@ export function htmlToMarkdown(html: string, base?: string): string {
   return out
     .replace(/\|\s*\n\s*\n+\s*/g, '|\n')
     .replace(/\n(\s*(?:-|\d+\.)) \n+/g, '\n$1 ')
+    .replace(/(\S) {2,}/g, '$1 ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
